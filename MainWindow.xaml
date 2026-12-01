@@ -71,8 +71,8 @@
                 Height="{Binding MenuTitleHeight}" >
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="0.5*"/>
-                    <ColumnDefinition Width="0.5*"/>
+                    <ColumnDefinition Width="{Binding LeftPanelWidth, Mode=TwoWay, FallbackValue=0.5*}" />
+                    <ColumnDefinition Width="{Binding RightPanelWidth, Mode=TwoWay, FallbackValue=0.5*}"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0"  x:Name="containerMenuItem"
                         Orientation="Horizontal" 
@@ -157,7 +157,7 @@
                 Panel.ZIndex="-2"
                 Content="{Binding LeftCurrentPage}"/>
 
-            <GridSplitter 
+            <GridSplitter
                 Grid.Column="1"
                 Grid.RowSpan="2"
                 Width="3"

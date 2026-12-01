@@ -133,6 +133,33 @@ namespace WmsDesk
 
         #endregion
         #region Display Window
+        private GridLength _leftPanelWidth = new GridLength(0.5, GridUnitType.Star);
+        private GridLength _rightPanelWidth = new GridLength(0.5, GridUnitType.Star);
+
+        public GridLength LeftPanelWidth
+        {
+            get => _leftPanelWidth;
+            set
+            {
+                if (_leftPanelWidth != value)
+                {
+                    _leftPanelWidth = value;
+                    OnPropertyChanged(nameof(LeftPanelWidth));
+                }
+            }
+        }
+        public GridLength RightPanelWidth
+        {
+            get => _rightPanelWidth;
+            set
+            {
+                if (_rightPanelWidth != value)
+                {
+                    _rightPanelWidth = value;
+                    OnPropertyChanged(nameof(RightPanelWidth));
+                }
+            }
+        }
         private Window _window;
 
         /// <summary>
@@ -231,7 +258,9 @@ namespace WmsDesk
             set
             {
                 _leftWidth = value;
+                _leftPanelWidth = value;
                 OnPropertyChanged(nameof(LeftWidth));
+                OnPropertyChanged(nameof(LeftPanelWidth));
             }
         }
         public GridLength CenterWidth
@@ -249,7 +278,9 @@ namespace WmsDesk
             set
             {
                 _rightWidth = value;
+                _rightPanelWidth = value;
                 OnPropertyChanged(nameof(RightWidth));
+                OnPropertyChanged(nameof(RightPanelWidth));
             }
         }
         #region commands
