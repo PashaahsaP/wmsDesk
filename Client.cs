@@ -88,6 +88,24 @@ namespace WmsDesk
 
             return result;
         }
+        internal async Task<StringID> UpdateTE(string id, string name, string parentCellId, string cellType, string ip)
+        {
+            StringID result = null;
+            try
+            {
+                var json = JsonConvert.SerializeObject(new { id = id, name = name, parentCellId = parentCellId, cellType = cellType });
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+                var response = await client.PutAsync($"http://{ip}:3000/cell/te", content);
+                response.EnsureSuccessStatusCode();
+                string data = await response.Content.ReadAsStringAsync();
+                result = JsonConvert.DeserializeObject<StringID>(data);
+            }
+            catch (Exception ex)
+            {
+            }
+
+            return result;
+        }
         internal async Task<Cell> GetCellIdByName(string cellName, string ip)
         {
             Cell result = null;

@@ -674,9 +674,12 @@ namespace WmsDesk.ViewModels
         private static int CreateIncomeItemsAndUpdateGoods(List<Goods> parsedGoods, AssemblySession sessionForRequest, List<Goods> goodsForRequest, List<Goods> updateGoods, List<SessionItem> itemsForRequest, IncomeItemVm collItem, int localCounter)
         {
             //найти goods у которого количество равно необходимому. Это нужно чтобы минусовать ячейку и совершить минимум действий.
-            var equalItem = parsedGoods.FirstOrDefault(item => item.amount == collItem.Count);
+            var equalItem = parsedGoods.FirstOrDefault(item => item.amount == collItem.Count && collItem.CatalogId == item.catalogId);
             if (equalItem != null)
             {
+                Console.WriteLine("Найден элемент на старте с равным количеством товара");
+                Console.WriteLine($"Нужное количество {localCounter}");
+
                 //обновить goods и создать assembly item
                 var newGoods = equalItem.CloneGoods();
                 newGoods.isAvailable = false;//TODO передать в client
@@ -692,15 +695,19 @@ namespace WmsDesk.ViewModels
                 updateGoods.Add(newGoods);
                 itemsForRequest.Add(newAssemblyItem);
                 parsedGoods.Remove(equalItem);
+                localCounter -= equalItem.amount;
             }
             // Если goods с равным количеством не найден то надо искать с меньшим количеством чтобы минусовать по максимум ячейки, и в конце надо взять из равного количества или большего.
             else
             {
+                Console.WriteLine($"Равное количество не найдено, идет сначала поиск элементов с количеством меньше нужного, чтобы минуснуть ячейки");
+                Console.WriteLine($"Нужное количество {localCounter}");
                 //надо брать в которых количество меньше и уменьшать остаток
-                foreach (var item in parsedGoods.OrderBy(inner => inner.amount))
+                foreach (var item in parsedGoods.Where(item => item.catalogId == collItem.CatalogId).OrderBy(inner => inner.amount ))
                 {
                     if (item.amount < localCounter)
                     {
+                        Console.WriteLine($"Найден элемент с меньшим количеством");
                         // goods текущий обновить и создать assemblyItem
                         //обновить goods и создать assembly item
                         var newGoods = item.CloneGoods();
@@ -718,9 +725,13 @@ namespace WmsDesk.ViewModels
                         itemsForRequest.Add(newAssemblyItem);
                         localCounter -= item.amount;
                         parsedGoods.Remove(item);
+                        Console.WriteLine($"Нужное количество {localCounter}");
                     }
                     else
                     {
+                        Console.WriteLine($"Прекращение поиска элемента с меньшим количеством т.к. наткнулся на равное или большее количество");
+                        Console.WriteLine($"Нужное количество {localCounter}");
+
                         break;
                     }
                     if (localCounter == 0)
@@ -728,13 +739,16 @@ namespace WmsDesk.ViewModels
                 }
                 //если нет элементов у которых есть меньшее количество то надо опять найти товар с равным количеством(чтобы минуснуть ячейку) если его нет то брать в ячейке где количество больше
                 Goods moreItemCount = null;
-                moreItemCount = parsedGoods.FirstOrDefault(item => item.amount == localCounter);
+                moreItemCount = parsedGoods.FirstOrDefault(item => item.amount == localCounter && collItem.CatalogId == item.catalogId);
                 if (moreItemCount != null)
                 {
+                    Console.WriteLine($"После поиска меньшего количества опять идет попытка убрать элемент с равным количеством");
+                    Console.WriteLine($"Нужное количество {localCounter}");
+
                     //TODO надо сделать обновление goods в базе
                     // создать новые goods и обновить старые
                     // получается это только когда больше. В случае когда меньше или равно то надо просто изменить доступность
-                    moreItemCount = parsedGoods.First(item => item.amount > localCounter);
+                    moreItemCount = parsedGoods.Where(item => collItem.CatalogId == item.catalogId).First(item => item.amount > localCounter);
                     var newGoods = moreItemCount.CloneGoods();
                     newGoods.isAvailable = false;//TODO передать в client
                     var newAssemblyItem = new SessionItem(
@@ -749,10 +763,14 @@ namespace WmsDesk.ViewModels
                     updateGoods.Add(newGoods);
                     itemsForRequest.Add(newAssemblyItem);
                     parsedGoods.Remove(equalItem);
+                    localCounter -= moreItemCount.amount;
+
                 }
                 else
                 {
-                    moreItemCount = parsedGoods.FirstOrDefault(item => item.amount > localCounter);
+                    Console.WriteLine($"Поиск элемента с большим количеством товара");
+                    Console.WriteLine($"Нужное количество {localCounter}");
+                    moreItemCount = parsedGoods.FirstOrDefault(item => item.amount > localCounter && collItem.CatalogId == item.catalogId);
                     var prevGoods = moreItemCount.CloneGoods();
                     var newGoods = moreItemCount.CloneGoods();
                     prevGoods.amount = prevGoods.amount - collItem.Count;
@@ -772,12 +790,15 @@ namespace WmsDesk.ViewModels
                     goodsForRequest.Add(newGoods);
                     itemsForRequest.Add(newAssemblyItem);
                     moreItemCount.amount = moreItemCount.amount - collItem.Count;//local update
+                    localCounter -= moreItemCount.amount;
+
                 }
 
 
 
             }
-
+            Console.WriteLine($"Конец функции");
+            Console.WriteLine($"Нужное количество {localCounter}");
             return localCounter;
         }
 

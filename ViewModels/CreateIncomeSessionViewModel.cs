@@ -305,6 +305,7 @@ namespace WmsDesk.ViewModels
                 }
                 if (!isTeOK)
                 {
+                    // надо добавить проверку что все те пустые
                     foreach (var item in Items)
                     {
                         if(item.TE != "" && GetCellType(item.TE, ParsedCellTypes) == null)
@@ -344,6 +345,8 @@ namespace WmsDesk.ViewModels
                         CellTypes cellType = null;
                         if (checkCell != null && checkCell is Cell)
                         {
+                            
+                            var teResult = await client.UpdateTE(checkCell.Id, inner.TE, cell.Id, checkCell.TypeCellId, ip);
                             resultCellId = checkCell.Id;
                         }
                         else
@@ -354,7 +357,7 @@ namespace WmsDesk.ViewModels
                         }
 
 
-                        if (!string.IsNullOrWhiteSpace(inner.TE) && cellType != null)
+                        if (!string.IsNullOrWhiteSpace(inner.TE) && cellType != null)//проверка что в поле те не пустой текст и тип ячейки нужный
                         {
                             var teResult = await client.SendTE(inner.TE, cell.Id, cellType.Id, ip);
                             resultCellId = teResult.id;
