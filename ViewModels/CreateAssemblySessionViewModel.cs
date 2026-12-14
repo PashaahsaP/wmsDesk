@@ -5,6 +5,7 @@ using Serilog;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
 using WmsDesk.Classes;
@@ -14,6 +15,93 @@ using WmsDesk.Windows;
 
 namespace WmsDesk.ViewModels
 {
+    public enum LineStatus
+    {
+        Ready,              // Всё ок, товар зарезервирован в плане
+        InsufficientStock,  // Не хватает на складе или в указанной ТЕ (красная строка)
+        NotFoundInCatalog   // Нет в каталоге по SKU/ШК (красная строка)
+    }
+
+    // Универсальная строка в нижнем списке заявки (предпросмотр)
+    public class AssemblyLineVm : INotifyPropertyChanged
+    {
+        private int _requiredCount;
+        private bool _isSelected;
+        private LineStatus _status;
+        private string _message;
+
+        public string GoodsId { get; set; }      // Заполнено, если выбрана конкретная запись goods
+        public string CatalogId { get; set; }
+        public string Sku { get; set; }
+        public string Barcode { get; set; }
+        public string Name { get; set; }
+        public string CellId { get; set; }
+        public string CellName { get; set; }     // Ячейка или ТЕ
+        public string TE { get; set; }
+        public string Batch { get; set; }        // Из goods.other (если есть)
+        public string ExpirationDate { get; set; } // Из goods.other (если есть)
+
+        public int RequiredCount
+        {
+            get => _requiredCount;
+            set { _requiredCount = value; OnPropertyChanged(); }
+        }
+
+        public LineStatus Status
+        {
+            get => _status;
+            set { _status = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsError)); }
+        }
+
+        public bool IsError => Status != LineStatus.Ready;
+
+        public string Message
+        {
+            get => _message;
+            set { _message = value; OnPropertyChanged(); }
+        }
+
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set { _isSelected = value; OnPropertyChanged(); }
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+        protected void OnPropertyChanged([CallerMemberName] string prop = null) =>
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(prop));
+    }
+
+    // Строка в модальном окне ручного выбора остатков (PickStockDialog)
+    public class AvailableStockVm : INotifyPropertyChanged
+    {
+        private int _takeCount;
+
+        public string Id { get; set; }           // goods.id
+        public string CatalogId { get; set; }
+        public string CellId { get; set; }
+        public string CellName { get; set; }     // Название ячейки или ТЕ
+        public string TeName { get; set; }
+        public int Amount { get; set; }          // Доступно на остатке
+        public string Batch { get; set; }
+        public string ExpirationDate { get; set; }
+
+        public int TakeCount
+        {
+            get => _takeCount;
+            set
+            {
+                // Не даем взять больше, чем есть в ячейке, и меньше 0
+                _takeCount = Math.Max(0, Math.Min(value, Amount));
+                OnPropertyChanged();
+            }
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+        protected void OnPropertyChanged([CallerMemberName] string prop = null) =>
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(prop));
+    }
+
     public class SessionItem
     {
         public string Id { get; set; }
@@ -52,14 +140,20 @@ namespace WmsDesk.ViewModels
         public Filter Filter { get; set; } = new Filter(new List<IncomeItemEntity>(), new List<Barcode>());
         private Window _window;
         private int _supplier;
-        private static readonly Client client = new Client();
+        private static readonly Client _client = new Client();
+        private readonly string _ip;
         private string _tbText = "";
         private bool _isSupplierSelected = false;
         private ObservableCollection<IncomeItemVm> _borkItems = new ObservableCollection<IncomeItemVm>();
         private ObservableCollection<Supplier> _suppliers = new ObservableCollection<Supplier>();
-        private ObservableCollection<IncomeItemVm> _items;
+        private ObservableCollection<AssemblyLineVm> _items;
         private Supplier _selectedSupplier;
         private DateTime? _date = new DateTime?();
+        private bool _isBusy;
+        private bool _hasBatches;
+        private bool _hasExpirationDates;
+        private AssemblyLineVm _selectedLine;
+
         private MainViewModel vm;
 
         public string TbText
@@ -79,7 +173,7 @@ namespace WmsDesk.ViewModels
             }
         }
         public int Supplier { get => _supplier; set { _supplier = value; } }
-        public ObservableCollection<IncomeItemVm> Items
+        public ObservableCollection<AssemblyLineVm> Items
         {
             get => _items;
             set
@@ -137,7 +231,7 @@ namespace WmsDesk.ViewModels
                 OnPropertyChanged(nameof(SelectedSupplier));
             }
         }
-        public IncomeItemEntity SelectedCatalogItem { get; set; }
+         
         public Cell SelectedCell { get; set; }
         public DateTime? Date
         {
@@ -167,177 +261,74 @@ namespace WmsDesk.ViewModels
                 OnPropertyChanged(nameof(IsSupplierSelected));
             }
         }
+        public bool IsBusy
+        {
+            get => _isBusy;
+            set
+            {
+                _isBusy = value;
+                OnPropertyChanged(nameof(IsBusy));
+            }
+        }
+        public AssemblyLineVm SelectedLine
+        {
+            get => _selectedLine;
+            set { _selectedLine = value; OnPropertyChanged(nameof(SelectedLine)); }
+        }
+        public bool HasBatches
+        {
+            get => _hasBatches;
+            set
+            {
+                _hasBatches = value;
+                OnPropertyChanged(nameof(HasBatches));
+            }
+        }
+
+        public bool HasExpirationDates
+        {
+            get => _hasExpirationDates;
+            set
+            {
+                _hasExpirationDates = value;
+                OnPropertyChanged(nameof(HasExpirationDates));
+            }
+        }
         public PageStates PageState => PageStates.CreateAssemblySessionPage;
 
 
 
+        public ICommand RemoveLineCommand { get; }
 
-        public ICommand callBorkDialog { get; set; }
         public ICommand clearItems { get; set; }
         public ICommand createSession { get; set; }
-        public ICommand selectBork { get; set; }
-        public ICommand selectAtomy { get; set; }
         public ICommand loadFile { get; set; }
         public ICommand removeLine { get; set; }
-        public ICommand pressEnterInTb { get; set; }
 
 
 
         public CreateAssemblySessionViewModel(string catalogAndSuppliers, string suppliers, string barcodes, string outcomeCells, string batches, string cellTypes, Window window, string cells)
         {
+            var jsonIp = File.ReadAllText("config.json");
+            var setting = JsonConvert.DeserializeObject<Dictionary<string, string>>(jsonIp);
+            _ip = setting["Ip"].Trim();
             _window = window;
-            Items = new ObservableCollection<IncomeItemVm>();
-            selectAtomy = new RelayCommand(o =>
+            Items = new ObservableCollection<AssemblyLineVm>();
+            
+            RemoveLineCommand = new RelayCommand(o =>
             {
-                _supplier = 0;
-            });
-            selectBork = new RelayCommand(o =>
-            {
-                _supplier = 1;
-            });
-            callBorkDialog = new RelayCommand(o =>
-            {
-                var dialog = new DialogWindow(o, CatalogBorkItems, Items);
-                //dialog.Owner = window;
-                dialog.listItems.ItemsSource = CatalogBorkItems;
-                dialog.Show();
-            }, c =>
-            {
-                var isBork = c.GetType().GetProperty("TE") == null;
-
-                if (isBork)
+                if (o is AssemblyLineVm line)
                 {
-                    var catalogExist = (BorkItem)c;
-                    if (catalogExist.Catalog == null)
-                        return true;
+                    Items.Remove(line);
+                    UpdateDynamicColumnsVisibility();
                 }
-                return false;
             });
             clearItems = new RelayCommand(o =>
             {
-                Items = new ObservableCollection<IncomeItemVm>();
+                Items.Clear();
+                UpdateDynamicColumnsVisibility();
             });
-            createSession = new RelayCommand(async o =>
-            {
-                #region init var
-                var jsonIp = File.ReadAllText("config.json");
-                var setting = JsonConvert.DeserializeObject<Dictionary<string, string>>(jsonIp);
-                var ip = setting["Ip"];
-                var goods = await client.GetAllGoods(ip);
-                var pickerType = ParsedCellTypes.Where(inner => inner.Type == "picker").Select(item => item.Id);
-                var incomeType = ParsedCellTypes.Where(inner => inner.Type == "income").Select(item => item.Id);
-                var teType = ParsedCellTypes.Where(inner => inner.Type == "te").Select(item => item.Id);
-                var incomeCells = AllCells.Where(inner => incomeType.Contains(inner.TypeCellId)).ToList();
-                var pickerCells = AllCells.Where(inner => pickerType.Contains(inner.TypeCellId)).Where(x=> !incomeCells.Any(income => income.Id == x.ParentCellId));
-                var teCells = AllCells.Where(inner => teType.Contains(inner.TypeCellId)).Where(x => !incomeCells.Any(income => income.Id == x.ParentCellId));
-                var parsedGoods = JsonConvert.DeserializeObject<List<Goods>>(goods).Where(item => 
-                item.isAvailable == true
-                        && !(AllCells.First(cell => cell.Id == item.cellId)).Name.Contains("IN")).ToList();
-                #endregion
-                #region check valid of items
-                // Проверить что все элементы валидные
-                bool isOkElements = Items.All(inner => inner.isValid);
-                // Проверить что ячейка выбрана для приемки
-                bool isSelectedCell = SelectedCell != null;
-                // Проверить есть ли указанные те в бд, Проверить есть ли товары на 
-                bool balanceIsOk = true;
-                var result = new List<string>();
-                foreach (var item in Items)
-                {
-                    var te = item.TE != "" ? await client.GetCellIdByName(item.TE, ip) : null;
-                    if (item.TE != "")
-                    {
-                        //TODO как будто ошибка в плане условия и 
-                        if (te != null)
-                        {
-                            var innerGoods = parsedGoods.Where(inner => inner.catalogId == item.CatalogId && inner.cellId == te.Id).FirstOrDefault();
-                            if ( innerGoods == null || innerGoods.amount < item.Count)
-                            {
-                                result.Add($"{item.Name} товар в наличии {(innerGoods != null ? innerGoods.amount : 0)}, а фактически требуется {item.Count}");
-                                balanceIsOk = false;
-                            }
-                        }
-                        else
-                        {
-                            result.Add($"Транспортной единицы {item.TE} не существует в бд");
-                            balanceIsOk = false;
-
-                        }
-                    }
-                    else
-                    {
-                        var totalAmount = parsedGoods.Where(inner => 
-                        inner.catalogId == item.CatalogId ).Sum(innerGoodsItem => innerGoodsItem.amount);
-                        if (totalAmount < item.Count)
-                        {
-                            balanceIsOk = false;
-                            result.Add($"{item.Name} товар в наличии {totalAmount}, а фактически требуется {item.Count}");
-                        }
-                    }
-
-                }
-                if (!isOkElements)
-                {
-                    MessageBox.Show("Не все элементы валидны");
-                }
-                if (!isSelectedCell)
-                {
-                    MessageBox.Show("Ячейка не выбрана");
-                }
-                if (!balanceIsOk)
-                {
-                    foreach (var message in result)
-                    {
-                        MessageBox.Show(message);
-                    }
-                }
-                #endregion
-                if (isSelectedCell && isOkElements && balanceIsOk)
-                {
-                    #region init var
-                    var sessionForRequest = new AssemblySession();
-                    var goodsForRequest = new List<Goods>();
-                    var updateGoods = new List<Goods>();
-                    var itemsForRequest = new List<SessionItem>();
-                    // Найти нужную ячейку отгрузки
-                    var cell = await client.GetCellIdByName(SelectedCell.Name, ip);
-                    #endregion
-
-                    try
-                    {
-                        #region create assembly session
-                        sessionForRequest = new AssemblySession
-                        {
-                            id = "",
-                            supplierId = SelectedSupplier.Id,
-                            lines = Items.Count,
-                            createdAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(),
-                            date = Date.ToString(),
-                            outCell = SelectedCell.Id,
-                            amount = 0,
-                            status = 0
-                        };
-                        #endregion
-                        #region get goods and assembly items
-                        var tasks = new List<Task>();
-                        foreach (var collItem in Items)
-                        {
-                            await CreateGoodsAndAssemblyItem(ip, parsedGoods, sessionForRequest, goodsForRequest, updateGoods, itemsForRequest, collItem, pickerCells.ToList(), teCells.ToList());
-
-                        }
-                        #endregion
-                        //TODO Отправить все данные на сервер
-                        await client.CreateAssebmlySession(sessionForRequest, goodsForRequest, updateGoods, itemsForRequest, ip);
-                    }
-                    catch (Exception ex)
-                    {
-                        Log.Error(ex, "Создание сессии на сборку", ex.Message);
-                        Log.CloseAndFlush();
-                        throw;
-                    }
-                }
-
-            });
+            createSession = new RelayCommand(async o => await CommitSessionAsync());
             loadFile = new RelayCommand(async o =>
             {
                 OpenFileDialog dialog = new OpenFileDialog();
@@ -346,166 +337,55 @@ namespace WmsDesk.ViewModels
                 if (result == true)
                 {
                     string path = dialog.FileName;
-                    FileReader reader = new FileReader(path, Suppliers.Select(item => (
-                    new ExcelFileParser.Supplier()
-                    {
-                        Id = item.Id,
-                        Name = item.Name,
-                        SupplierType = item.SupplierType,
-                    },
-                    item == SelectedSupplier)).ToList());
-                    // проверять тип файла и запускать нужное окно
-                    var innerDialog = new CreateSessionByExcelFile(new CreateSessionByExcelFileViewModel(reader.filesInfo[0].FileType), reader);
+                    var reader = new FileReader(path);
+                    var innerDialog = new CreateSessionByExcelFile(
+                        new CreateSessionByExcelFileViewModel(reader.Tables[0].FileType),
+                        reader);
                     innerDialog.Owner = _window;
 
                     bool? innerResult = innerDialog.ShowDialog();
-                    if (innerResult == true)
+                    if (innerResult == true && innerDialog.Result != null)
                     {
-                        var isValid = false;
-                        // надо для каждого элемента получить каталог id и дальше...)
-                        foreach (var item in innerDialog.Result)
+                        IsBusy = true;
+                        try
                         {
-                            isValid = false;
-                            if (CatalogData.Any(inner => inner.Sku == item.Sku))
+                            // Превращаем распарсенные строки в легкий DTO для сервера
+                            var linesToPreview = innerDialog.Result.Select(item => new
                             {
-                                isValid = true;
-                                item.CatalogId = CatalogData.FirstOrDefault(inner => inner.Sku == item.Sku).CatalogId;
-                            }
-                            if (Barcodes.Any(inner => inner.Name == item.Name))
-                            {
-                                isValid = true;
-                                item.CatalogId = Barcodes.FirstOrDefault(inner => inner.Name == item.Barcode).CatalogId;
-                            }
-                            item.isValid = isValid;
-                        }
-                        // надо проверить по артикулу и шк в бд
-                        Items = new ObservableCollection<IncomeItemVm>(innerDialog.Result);
-                        var updateCollection = new ObservableCollection<IncomeItemVm>();
-                        foreach (var item in innerDialog.Result)
-                        {
-                            if ((item.Sku != "" && CatalogData.Any(inner => inner.Sku == item.Sku))
-                            || (Barcodes.Any(bar => bar.Name == item.Barcode) && item.Barcode != ""))
-                            {
-                                updateCollection.Add(item);
-                            }
+                                sku = item.Sku,
+                                barcode = item.Barcode,
+                                name = item.Name,
+                                te = item.TE,
+                                batch = item.Batch,
+                                expirationDate = item.ExpirationDate?.ToString("yyyy-MM-dd") ?? "",
+                                count = item.Count
+                            }).ToList();
 
-                            else
-                            {
-                                updateCollection.Add(new WrongItemVm()
-                                {
-                                    Barcode = item.Barcode,
-                                    CatalogId = item.CatalogId,
-                                    Count = item.Count,
-                                    isSelected = item.isSelected,
-                                    isValid = item.isValid,
-                                    Name = item.Name,
-                                    Other = item.Other,
-                                    Sku = item.Sku,
-                                    TE = item.TE,
-                                    Date = item is IncomeItemWithDateVm ? (item as IncomeItemWithDateVm).Date : DateTime.Now,
-                                    Batches = item is IncomeItemWithBatchVm ? (item as IncomeItemWithBatchVm).Batches : ""
-                                }
-                                );
-                            }
+                            // Сервер сам подбирает остатки по FEFO и возвращает готовый план предпросмотра
+                            var previewLines = await _client.PreviewAssemblySessionAsync(SelectedSupplier.Id, linesToPreview, _ip);
+                            Items = new ObservableCollection<AssemblyLineVm>(previewLines);
+                            UpdateDynamicColumnsVisibility();
                         }
-                        Items = updateCollection;
+                        finally
+                        {
+                            IsBusy = false;
+                        }
                     }
                 }
             });
-            removeLine = new RelayCommand(async o =>
+            removeLine = new RelayCommand(o =>
             {
-                Items.Remove(o as IncomeItemVm);
-            });
-            pressEnterInTb = new RelayCommand(async o =>
-            {
-
-                var result = new List<IncomeItemVm>();
-                var element = Items.FirstOrDefault(inner => inner.isSelected);
-                var temprary = new IncomeItemVm();
-                foreach (var item in Items)
+                if (o is AssemblyLineVm line)
                 {
-                    if (item == element)
-                    {
-                        if (element is IncomeItemWithDateVm)
-                        {
-                            temprary = new IncomeItemWithDateVm()
-                            {
-                                Count = element.Count,
-                                Sku = element.Sku,
-                                Name = element.Name,
-                                isValid = element.isValid,
-                                TE = element.TE,
-                                CatalogId = element.CatalogId,
-                                Date = ((IncomeItemWithDateVm)element).Date,
-                                isSelected = element.isSelected,
-                                Other = element.Other
-                            };
-
-                        }
-                        else if (element is IncomeItemWithBatchVm)
-                        {
-                            temprary = new IncomeItemWithBatchVm()
-                            {
-                                Count = element.Count,
-                                Sku = element.Sku,
-                                Name = element.Name,
-                                isValid = element.isValid,
-                                TE = element.TE,
-                                CatalogId = element.CatalogId,
-                                Batches = ((IncomeItemWithBatchVm)element).Batches,
-                                isSelected = element.isSelected,
-                                Other = element.Other
-                            };
-                        }
-                        else if (element is WrongItemVm)
-                        {
-                            temprary = new WrongItemVm()
-                            {
-                                Count = element.Count,
-                                Sku = element.Sku,
-                                Name = element.Name,
-                                isValid = element.isValid,
-                                TE = element.TE,
-                                CatalogId = element.CatalogId,
-                                Batches = ((WrongItemVm)element).Batches,
-                                isSelected = element.isSelected,
-                                Other = element.Other
-                            };
-                        }
-                        else
-                        {
-                            temprary = new IncomeItemVm()
-                            {
-                                Count = element.Count,
-                                Sku = element.Sku,
-                                Name = element.Name,
-                                isValid = element.isValid,
-                                TE = element.TE,
-                                CatalogId = element.CatalogId
-                            };
-                        }
-
-                        result.Add(temprary);
-                    }
-                    else
-                    {
-                        // var temp = new IncomeItemVm() { Count = item.Count, Sku = item.Sku, Name = item.Name, isValid = item.isValid, TE = item.TE, CatalogId = item.CatalogId };
-                        result.Add(item);
-                    }
+                    Items.Remove(line);
+                    UpdateDynamicColumnsVisibility();
                 }
-
-                Items = new ObservableCollection<IncomeItemVm>(result);
-
             });
             //parse suppliers
             var supplierData = JsonConvert.DeserializeObject<ObservableCollection<Supplier>>(suppliers);
             foreach (var item in supplierData)
             { Suppliers.Add(item); }
 
-            //parse catalogs
-            // make switch case for client types
-            // creating income session items for each type
-            // var temp = new IncomeBaseItem();
             //parse cells
             var parsedOutcomeCells = JsonConvert.DeserializeObject<List<Cell>>(outcomeCells);
             foreach (var item in parsedOutcomeCells)
@@ -575,7 +455,6 @@ namespace WmsDesk.ViewModels
                 }
 
                 CatalogData.Add(temp);
-                Items.Add(temp.ToVm());
                 CatalogItems.Add(temp.ToVm());
 
             }
@@ -599,208 +478,8 @@ namespace WmsDesk.ViewModels
 
         }
 
-        private static async Task CreateGoodsAndAssemblyItem(
-            string ip, 
-            List<Goods> parsedGoods, 
-            AssemblySession sessionForRequest, 
-            List<Goods> goodsForRequest, 
-            List<Goods> updateGoods, 
-            List<SessionItem> itemsForRequest, 
-            IncomeItemVm collItem,
-            List<Cell> pickerCells,
-            List<Cell> teCells)
-        {
-            
-            // Если товар идет с te
-            // Находим исходный товар на остатке в ячейке
-            if (collItem.TE != "")
-            {
-                var te = await client.GetCellIdByName(collItem.TE, ip);
-                var goodsInTE = parsedGoods.First(inner => inner.cellId == te.Id);
-                if (goodsInTE.amount == collItem.Count)
-                {
-                    //обновить goods и создать assembly item
-                    var newGoods = goodsInTE.CloneGoods();
-                    newGoods.isAvailable = false;//TODO передать в client
-                    var newAssemblyItem = new SessionItem(
-                        "",
-                        sessionForRequest.id,
-                        goodsInTE.id,
-                        goodsInTE.cellId,
-                        (int)StatusType.Created,
-                        0,
-                        0,
-                        DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-                    updateGoods.Add(newGoods);
-                    itemsForRequest.Add(newAssemblyItem);
-                    parsedGoods.Remove(goodsInTE);//local update
-                }
-                else
-                {
-                    var prevGoods = goodsInTE.CloneGoods();
-                    var newGoods = goodsInTE.CloneGoods();
-                    prevGoods.amount = prevGoods.amount - collItem.Count;
-                    newGoods.isAvailable = false;
-                    newGoods.id = Guid.NewGuid().ToString();
-                    newGoods.amount = collItem.Count;
-                    var newAssemblyItem = new SessionItem(
-                        "",
-                        sessionForRequest.id,
-                        newGoods.id,
-                        newGoods.cellId,
-                        (int)StatusType.Created,
-                        0,
-                        0,
-                        DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-                    updateGoods.Add(prevGoods);
-                    goodsForRequest.Add(newGoods);
-                    itemsForRequest.Add(newAssemblyItem);
-                    goodsInTE.amount = goodsInTE.amount - collItem.Count;//local update
-                }
-            }
-            // Если просто товар
-            else
-            {
-                var goodsWithoutTeCells = parsedGoods.Where(inner => pickerCells.Select(inner => inner.Id).ToList().Contains(inner.cellId)).ToList();
-                var goodsWithTeCells = parsedGoods.Where(inner => teCells.Select(inner => inner.Id).ToList().Contains(inner.cellId)).ToList();
-                var localCounter = collItem.Count;
-                localCounter = CreateIncomeItemsAndUpdateGoods(goodsWithoutTeCells.ToList(), sessionForRequest, goodsForRequest, updateGoods, itemsForRequest, collItem, localCounter);
-                if(localCounter != 0)
-                    localCounter = CreateIncomeItemsAndUpdateGoods(goodsWithTeCells.ToList(), sessionForRequest, goodsForRequest, updateGoods, itemsForRequest, collItem, localCounter);
+       
 
-            }
-        }
-
-        private static int CreateIncomeItemsAndUpdateGoods(List<Goods> parsedGoods, AssemblySession sessionForRequest, List<Goods> goodsForRequest, List<Goods> updateGoods, List<SessionItem> itemsForRequest, IncomeItemVm collItem, int localCounter)
-        {
-            //найти goods у которого количество равно необходимому. Это нужно чтобы минусовать ячейку и совершить минимум действий.
-            var equalItem = parsedGoods.FirstOrDefault(item => item.amount == collItem.Count && collItem.CatalogId == item.catalogId);
-            if (equalItem != null)
-            {
-                Console.WriteLine("Найден элемент на старте с равным количеством товара");
-                Console.WriteLine($"Нужное количество {localCounter}");
-
-                //обновить goods и создать assembly item
-                var newGoods = equalItem.CloneGoods();
-                newGoods.isAvailable = false;//TODO передать в client
-                var newAssemblyItem = new SessionItem(
-                    "",
-                    sessionForRequest.id,
-                    newGoods.id,
-                    newGoods.cellId,
-                    (int)StatusType.Created,
-                    0,
-                    0,
-                    DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-                updateGoods.Add(newGoods);
-                itemsForRequest.Add(newAssemblyItem);
-                parsedGoods.Remove(equalItem);
-                localCounter -= equalItem.amount;
-            }
-            // Если goods с равным количеством не найден то надо искать с меньшим количеством чтобы минусовать по максимум ячейки, и в конце надо взять из равного количества или большего.
-            else
-            {
-                Console.WriteLine($"Равное количество не найдено, идет сначала поиск элементов с количеством меньше нужного, чтобы минуснуть ячейки");
-                Console.WriteLine($"Нужное количество {localCounter}");
-                //надо брать в которых количество меньше и уменьшать остаток
-                foreach (var item in parsedGoods.Where(item => item.catalogId == collItem.CatalogId).OrderBy(inner => inner.amount ))
-                {
-                    if (item.amount < localCounter)
-                    {
-                        Console.WriteLine($"Найден элемент с меньшим количеством");
-                        // goods текущий обновить и создать assemblyItem
-                        //обновить goods и создать assembly item
-                        var newGoods = item.CloneGoods();
-                        newGoods.isAvailable = false;//TODO передать в client
-                        var newAssemblyItem = new SessionItem(
-                            "",
-                            sessionForRequest.id,
-                            newGoods.id,
-                            newGoods.cellId,
-                            (int)StatusType.Created,
-                            0,
-                            0,
-                            DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-                        updateGoods.Add(newGoods);
-                        itemsForRequest.Add(newAssemblyItem);
-                        localCounter -= item.amount;
-                        parsedGoods.Remove(item);
-                        Console.WriteLine($"Нужное количество {localCounter}");
-                    }
-                    else
-                    {
-                        Console.WriteLine($"Прекращение поиска элемента с меньшим количеством т.к. наткнулся на равное или большее количество");
-                        Console.WriteLine($"Нужное количество {localCounter}");
-
-                        break;
-                    }
-                    if (localCounter == 0)
-                        break;
-                }
-                //если нет элементов у которых есть меньшее количество то надо опять найти товар с равным количеством(чтобы минуснуть ячейку) если его нет то брать в ячейке где количество больше
-                Goods moreItemCount = null;
-                moreItemCount = parsedGoods.FirstOrDefault(item => item.amount == localCounter && collItem.CatalogId == item.catalogId);
-                if (moreItemCount != null)
-                {
-                    Console.WriteLine($"После поиска меньшего количества опять идет попытка убрать элемент с равным количеством");
-                    Console.WriteLine($"Нужное количество {localCounter}");
-
-                    //TODO надо сделать обновление goods в базе
-                    // создать новые goods и обновить старые
-                    // получается это только когда больше. В случае когда меньше или равно то надо просто изменить доступность
-                    moreItemCount = parsedGoods.Where(item => collItem.CatalogId == item.catalogId).First(item => item.amount > localCounter);
-                    var newGoods = moreItemCount.CloneGoods();
-                    newGoods.isAvailable = false;//TODO передать в client
-                    var newAssemblyItem = new SessionItem(
-                        "",
-                        sessionForRequest.id,
-                        moreItemCount.id,
-                        moreItemCount.cellId,
-                        (int)StatusType.Created,
-                        0,
-                        0,
-                        DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-                    updateGoods.Add(newGoods);
-                    itemsForRequest.Add(newAssemblyItem);
-                    parsedGoods.Remove(equalItem);
-                    localCounter -= moreItemCount.amount;
-
-                }
-                else
-                {
-                    Console.WriteLine($"Поиск элемента с большим количеством товара");
-                    Console.WriteLine($"Нужное количество {localCounter}");
-                    moreItemCount = parsedGoods.FirstOrDefault(item => item.amount > localCounter && collItem.CatalogId == item.catalogId);
-                    var prevGoods = moreItemCount.CloneGoods();
-                    var newGoods = moreItemCount.CloneGoods();
-                    prevGoods.amount = prevGoods.amount - collItem.Count;
-                    newGoods.isAvailable = false;
-                    newGoods.id = Guid.NewGuid().ToString();
-                    newGoods.amount = collItem.Count;
-                    var newAssemblyItem = new SessionItem(
-                        "",
-                        sessionForRequest.id,
-                        newGoods.id,
-                        newGoods.cellId,
-                        (int)StatusType.Created,
-                        0,
-                        0,
-                        DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-                    updateGoods.Add(prevGoods);
-                    goodsForRequest.Add(newGoods);
-                    itemsForRequest.Add(newAssemblyItem);
-                    moreItemCount.amount = moreItemCount.amount - collItem.Count;//local update
-                    localCounter -= moreItemCount.amount;
-
-                }
-
-
-
-            }
-            Console.WriteLine($"Конец функции");
-            Console.WriteLine($"Нужное количество {localCounter}");
-            return localCounter;
-        }
 
         private bool IsTE(Cell cell, List<CellTypes> list)
         {
@@ -858,14 +537,14 @@ namespace WmsDesk.ViewModels
         {
             var jsonIp = File.ReadAllText("config.json");
             var setting = JsonConvert.DeserializeObject<Dictionary<string, string>>(jsonIp);
-            var ip = setting["Ip"];
-            var catalogAndSuppliers = await client.GetAllCatalogsWithSuppliers(ip, 0);
-            var suppliers = await client.GetSuppliers(ip);
-            var batches = await client.GetBatches(ip);
-            var barcodes = await client.GetBarcodes(ip);
-            var outcomeCells = await client.GetOutcomeCells(ip);
-            var cells = await client.GetCells(ip);
-            var cellTypes = await client.GetCellTypes(ip);
+            var ip = setting["Ip"].Trim();
+            var catalogAndSuppliers = await _client.GetAllCatalogsWithSuppliers(ip, 0);
+            var suppliers = await _client.GetSuppliers(ip);
+            var batches = await _client.GetBatches(ip);
+            var barcodes = await _client.GetBarcodes(ip);
+            var outcomeCells = await _client.GetOutcomeCells(ip);
+            var cells = await _client.GetCells(ip);
+            var cellTypes = await _client.GetCellTypes(ip);
             return new CreateAssemblySessionViewModel(catalogAndSuppliers, suppliers, barcodes, outcomeCells, batches, cellTypes, window, cells);
         }
 
@@ -873,5 +552,139 @@ namespace WmsDesk.ViewModels
         public event PropertyChangedEventHandler PropertyChanged;
         public void OnPropertyChanged(string propertyName) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        public async Task OnCatalogItemClickedAsync(IncomeItemEntity catalogItem)
+        {
+            if (catalogItem == null) return;
+
+            var dialog = new PickStockDialog(catalogItem.CatalogId, catalogItem.Name, neededCount: 0, Items, _client, _ip);
+
+            if (dialog.ShowDialog() == true)
+            {
+                foreach (var picked in dialog.SelectedStocks)
+                {
+                    // Проверяем, нет ли уже строки с этим конкретным GoodsId в заявке
+                    var existingRow = Items.FirstOrDefault(x => x.GoodsId == picked.Id && !x.IsError);
+                    if (existingRow != null)
+                    {
+                        existingRow.RequiredCount += picked.TakeCount;
+                    }
+                    else
+                    {
+                        Items.Add(new AssemblyLineVm
+                        {
+                            GoodsId = picked.Id,
+                            CatalogId = catalogItem.CatalogId,
+                            Sku = catalogItem.Sku,
+                            Name = catalogItem.Name,
+                            CellId = picked.CellId,
+                            CellName = picked.CellName,
+                            TE = picked.TeName,
+                            Batch = picked.Batch,
+                            ExpirationDate = picked.ExpirationDate,
+                            RequiredCount = picked.TakeCount,
+                            Status = LineStatus.Ready
+                        });
+                    }
+                }
+                UpdateDynamicColumnsVisibility();
+            }
+        }
+
+        // 2. Двойной клик по красной строке в нижнем списке (решение проблемы нехватки)
+        public async Task OnLineDoubleClickedAsync(AssemblyLineVm line)
+        {
+            if (line == null || !line.IsError) return;
+
+            if (line.Status == LineStatus.NotFoundInCatalog)
+            {
+                var catalogDialog = new AddItemWindow(
+                  new ObservableCollection<IncomeItemEntity>(CatalogItems.ToEntityList(CatalogData)),
+                  CatalogData);
+                catalogDialog.Owner = _window;
+
+                if (catalogDialog.ShowDialog() == true && catalogDialog.orderItem != null)
+                {
+                    line.CatalogId = catalogDialog.orderItem.CatalogId;
+                    line.Sku = catalogDialog.orderItem.Sku;
+                    line.Name = catalogDialog.orderItem.Name;
+                    line.Status = LineStatus.InsufficientStock;
+                }
+                else return;
+            }
+
+            // Открываем PickStockDialog, показывая сколько штук нужно добрать
+            var dialog = new PickStockDialog(line.CatalogId, line.Name, line.RequiredCount, Items, _client, _ip);
+            if (dialog.ShowDialog() == true)
+            {
+                Items.Remove(line); // Убираем красную строку
+                foreach (var picked in dialog.SelectedStocks)
+                {
+                    Items.Add(new AssemblyLineVm
+                    {
+                        GoodsId = picked.Id,
+                        CatalogId = line.CatalogId,
+                        Sku = line.Sku,
+                        Name = line.Name,
+                        CellId = picked.CellId,
+                        CellName = picked.CellName,
+                        TE = picked.TeName,
+                        Batch = picked.Batch,
+                        ExpirationDate = picked.ExpirationDate,
+                        RequiredCount = picked.TakeCount,
+                        Status = LineStatus.Ready
+                    });
+                }
+                UpdateDynamicColumnsVisibility();
+            }
+        }
+
+        // 3. Финальное сохранение заявки (быстро и без фризов UI)
+        private async Task CommitSessionAsync()
+        {
+            if (SelectedCell == null)
+            {
+                MessageBox.Show("Выберите ячейку отгрузки.");
+                return;
+            }
+            if (Items.Count == 0 || Items.Any(x => x.IsError))
+            {
+                MessageBox.Show("Исправьте все красные строки перед созданием заявки.");
+                return;
+            }
+
+            IsBusy = true; // Показываем индикатор загрузки и блокируем кнопку "Создать"
+            try
+            {
+                var payloadItems = Items.Select(x => new
+                {
+                    goodsId = x.GoodsId,
+                    cellId = x.CellId,
+                    catalogId = x.CatalogId,
+                    takeCount = x.RequiredCount
+                }).ToList();
+
+                var result = await _client.CommitAssemblySessionAsync(SelectedSupplier.Id, SelectedCell.Id, payloadItems, _ip);
+                if (result.Success)
+                {
+                    MessageBox.Show("Заявка на сборку успешно создана!");
+                    Items.Clear();
+                }
+                else
+                {
+                    MessageBox.Show($"Не удалось создать заявку: {result.Error}");
+                }
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        // Управляем видимостью колонок Партия / Срок годности в зависимости от реальных данных
+        private void UpdateDynamicColumnsVisibility()
+        {
+            HasBatches = Items.Any(x => !string.IsNullOrWhiteSpace(x.Batch));
+            HasExpirationDates = Items.Any(x => !string.IsNullOrWhiteSpace(x.ExpirationDate));
+        }
     }
 }

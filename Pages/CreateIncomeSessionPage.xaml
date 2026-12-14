@@ -5,6 +5,7 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
       xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
       xmlns:local="clr-namespace:WmsDesk"
+      xmlns:conv="clr-namespace:WmsDesk.Converter"
       mc:Ignorable="d" 
       d:DesignHeight="450" d:DesignWidth="800"
       Title="CreateSessionPage">
@@ -13,384 +14,10 @@
     </Page.InputBindings>
     
     <Page.Resources>
-
         <local:ZeroToVisibilityConverter x:Key="ZeroToVisibilityConverter" />
         <local:CatalogToBackgroundColorConverter x:Key="CatalogToBackgroundColorConverter"/>
-       
-        <DataTemplate DataType="{x:Type local:IncomeItemVm}">
-            <Border
-                Margin="0 0 5 0"
-                BorderBrush="#efefef"
-                BorderThickness="2">
-                <Grid 
-                    
-                    MouseDown="Grid_MouseDown"
-                    Background="Transparent"
-                    >
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="0.1*"/>
-                        <ColumnDefinition Width="0.1*"/>
-                        <ColumnDefinition Width="0.2*"/>
-                        <ColumnDefinition Width="0.2*"/>
-                        <ColumnDefinition Width="0.05*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <TextBlock 
-                        Padding="5"
-                        Grid.Column="0"
-                        Text="{Binding Sku}"
-                        ></TextBlock>
-                    <TextBlock 
-                         Padding="5"
-                         Grid.Column="1"
-                         Text="{Binding TE}"
-                         ></TextBlock>
-                    <TextBlock 
-                        Padding="5"
-                        Grid.Column="2"
-                        Text="{Binding Name}"
-                        ></TextBlock>
-                    <TextBlock 
-                        Padding="5"
-                        Grid.Column="4"
-                        HorizontalAlignment="Center"
-                        Text="{Binding Count}"></TextBlock>
-                </Grid>
-            </Border>
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type local:SelectedIncomeItemVm}">
-            <Border
-         Margin="0 0 5 0"
-         BorderBrush="#efefef"
-         BorderThickness="2">
-                <Grid 
-             Grid.Row="0"
-             Grid.Column="0"
-             Grid.ColumnSpan="2"
-             Background="#FF3131">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="0.1*"/>
-                        <ColumnDefinition Width="0.1*"/>
-                        <ColumnDefinition Width="0.2*"/>
-                        <ColumnDefinition Width="0.2*"/>
-                        <ColumnDefinition Width="0.05*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <TextBlock 
-                 Padding="5"
-                 Grid.Column="0"
-                 Text="{Binding Sku}"
-                 ></TextBlock>
-                    <TextBox 
-                  Padding="5"
-                  Grid.Column="1"
-                  Text="{Binding TE, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                  >
-                        <TextBox.InputBindings>
-                            <KeyBinding Key="Enter" 
-         Command="{Binding DataContext.pressEnterInTb, 
-         RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-                        </TextBox.InputBindings>
-                    </TextBox>
-                    <TextBlock 
-                 Padding="5"
-                 Grid.Column="2"
-                 Text="{Binding Name}"
-                 ></TextBlock>
-                    <Button
-                Grid.Column="3"
-                Content="delete"
-                Width="100"
-                Command="{Binding DataContext.removeLine,
-                            RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                CommandParameter="{Binding}"></Button>
-                    <TextBox 
-                         Padding="5"
-                         Grid.Column="4"
-                         HorizontalAlignment="Center"
-                         Text="{Binding Count, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
-                        <TextBox.InputBindings>
-                            <KeyBinding Key="Enter" 
-                                Command="{Binding DataContext.pressEnterInTb, 
-                        RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-                        </TextBox.InputBindings>
-                    </TextBox>
-                </Grid>
-            </Border>
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type local:IncomeItemWithDateVm}">
-            <Border
-                Margin="0 0 5 0"
-                BorderBrush="#efefef"
-                BorderThickness="2">
-                <Grid 
-               Background="Transparent"
-                MouseDown="Grid_MouseDown">
-
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="0.1*"/>
-                        <ColumnDefinition Width="0.1*"/>
-                        <ColumnDefinition Width="0.2*"/>
-                        <ColumnDefinition Width="0.1*"/>
-                        <ColumnDefinition Width="0.2*"/>
-                        <ColumnDefinition Width="0.05*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <TextBlock 
-                    Padding="5"
-                    Grid.Column="0"
-                    Text="{Binding Sku}"
-                    ></TextBlock>
-                    <TextBlock 
-                    KeyDown="TextBox_KeyDown_1"
-                    Padding="5"
-                    Grid.Column="1"
-                    Text="{Binding TE}"></TextBlock>
-                    <TextBlock 
-                    Padding="5"
-                    Grid.Column="2"
-                    Text="{Binding Name}"></TextBlock>
-                    <DatePicker 
-                    MaxHeight="35"
-                    Grid.Row="0"
-                    SelectedDate="{Binding Date, Mode=TwoWay}"
-                    IsEnabled="False"
-                    Grid.Column="3"
-                    Margin="15 10 15 10"/>
-                    <TextBlock
-                    Loaded="TextBox_Loaded"
-                    KeyDown="TextBox_KeyDown_Count"
-                    Padding="5"
-                    Grid.Column="5"
-                    HorizontalAlignment="Center"
-                    Text="{Binding Count}"></TextBlock>
-                </Grid>
-            </Border>
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type local:SelectedIncomeItemWithDateVm}">
-            <Grid 
-                Grid.Row="0"
-                Grid.Column="0"
-                Grid.ColumnSpan="2"
-                Background="#FF3131"
-                
-                >
-
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="0.1*"/>
-                    <ColumnDefinition Width="0.1*"/>
-                    <ColumnDefinition Width="0.2*"/>
-                    <ColumnDefinition Width="0.1*"/>
-                    <ColumnDefinition Width="0.2*"/>
-                    <ColumnDefinition Width="0.05*"/>
-                </Grid.ColumnDefinitions>
-
-                <TextBlock 
-                    Padding="5"
-                    Grid.Column="0"
-                    Text="{Binding Sku}"
-                    ></TextBlock>
-                <TextBox 
-                      Padding="5"
-                      Grid.Column="1"
-                      Text="{Binding TE, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    >
-                    <TextBox.InputBindings>
-                        <KeyBinding Key="Enter" 
-         Command="{Binding DataContext.pressEnterInTb, 
-         RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-                    </TextBox.InputBindings>
-                </TextBox>
-                <TextBlock 
-                    Padding="5"
-                    Grid.Column="2"
-                    Text="{Binding Name}"></TextBlock>
-                <DatePicker 
-                    MaxHeight="35"
-                    Grid.Row="0"
-                    SelectedDate="{Binding Date, Mode=TwoWay}"
-                    IsEnabled="True"
-                    Grid.Column="3"
-                    Margin="15 10 15 10">
-                    
-                </DatePicker>
-                <Button
-                    Grid.Column="4"
-                    Content="delete"
-                    Width="100"
-                    Command="{Binding DataContext.removeLine,
-                                RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                    CommandParameter="{Binding}"></Button>
-                <TextBox
-                    Loaded="TextBox_Loaded"
-                    Padding="5"
-                    Grid.Column="5"
-                    HorizontalAlignment="Center"
-                    Text="{Binding Count, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
-                    <TextBox.InputBindings>
-                        <KeyBinding Key="Enter" 
-                             Command="{Binding DataContext.pressEnterInTb, 
-                             RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-                    </TextBox.InputBindings>
-                </TextBox>
-            </Grid>
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type local:IncomeItemWithBatchVm}">
-            <Border
-                Margin="0 0 5 0"
-                BorderBrush="#efefef"
-                BorderThickness="2">
-                <Grid 
-                    Background="Transparent"
-                MouseDown="Grid_MouseDown">
-
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="0.1*"/>
-                        <ColumnDefinition Width="0.1*"/>
-                        <ColumnDefinition Width="0.2*"/>
-                        <ColumnDefinition Width="0.1*"/>
-                        <ColumnDefinition Width="0.2*"/>
-                        <ColumnDefinition Width="0.05*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <TextBlock 
-                    Padding="5"
-                    Grid.Column="0"
-                    Text="{Binding Sku}"
-
-                    ></TextBlock>
-                    <TextBlock 
-                     Padding="5"
-                     Grid.Column="1"
-                     Text="{Binding TE}"
-
-                     ></TextBlock>
-                    <TextBlock 
-                    Padding="5"
-                    Grid.Column="2"
-                    Text="{Binding Name}"></TextBlock>
-                    <TextBlock 
-                      Padding="5"
-                      Grid.Column="3"
-                      Text="{Binding Batches}"
-                      ></TextBlock>
-                    <TextBlock
-                    Padding="5"
-                    Grid.Column="5"
-                    HorizontalAlignment="Center"
-                    Text="{Binding Count}"></TextBlock>
-                </Grid>
-            </Border>
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type local:SelectedIncomeItemWithBatchVM}">
-            <Grid 
-                Grid.Row="0"
-                Grid.Column="0"
-                Grid.ColumnSpan="2"
-                Background="#FF3131"
-                >
-
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="0.1*"/>
-                    <ColumnDefinition Width="0.1*"/>
-                    <ColumnDefinition Width="0.2*"/>
-                    <ColumnDefinition Width="0.1*"/>
-                    <ColumnDefinition Width="0.2*"/>
-                    <ColumnDefinition Width="0.05*"/>
-                </Grid.ColumnDefinitions>
-
-                <TextBlock 
-                    Padding="5"
-                    Grid.Column="0"
-                    Text="{Binding Sku}"
-                    ></TextBlock>
-                <TextBox 
-                    Padding="5"
-                    Grid.Column="1"
-                    Text="{Binding TE, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                >
-                    <TextBox.InputBindings>
-                        <KeyBinding Key="Enter" 
-         Command="{Binding DataContext.pressEnterInTb, 
-         RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-                    </TextBox.InputBindings>
-                </TextBox>
-                <TextBlock 
-                    Padding="5"
-                    Grid.Column="2"
-                    Text="{Binding Name}"></TextBlock>
-                <TextBox 
-                      Padding="5"
-                      Grid.Column="3"
-                      Text="{Binding Batches, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                      >
-                    <TextBox.InputBindings>
-                        <KeyBinding Key="Enter" 
-         Command="{Binding DataContext.pressEnterInTb, 
-         RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-                    </TextBox.InputBindings>
-                </TextBox>
-                <Button
-                     Grid.Column="4"
-                     Content="delete"
-                     Width="100"
-                     Command="{Binding DataContext.removeLine,
-                         RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                    CommandParameter="{Binding}"></Button>
-                <TextBox
-                    Padding="5"
-                    Grid.Column="5"
-                    KeyDown="TextBox_KeyDown_Count"
-                    HorizontalAlignment="Center"
-                    Text="{Binding Count, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
-                    <TextBox.InputBindings>
-                        <KeyBinding Key="Enter" 
-                             Command="{Binding DataContext.pressEnterInTb, 
-                             RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-                    </TextBox.InputBindings>
-                </TextBox>
-            </Grid>
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type local:WrongItemVm}">
-            <Border
-                Margin="0 0 5 0"
-                BorderBrush="Red"
-                BorderThickness="2">
-                <Grid 
-                    MouseDown="Grid_MouseDown_1"
-                    Background="Red"
-                    >
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="0.1*"/>
-                        <ColumnDefinition Width="0.1*"/>
-                        <ColumnDefinition Width="0.2*"/>
-                        <ColumnDefinition Width="0.2*"/>
-                        <ColumnDefinition Width="0.05*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <TextBlock 
-                Padding="5"
-                Grid.Column="0"
-                Text="{Binding Sku}"
-                ></TextBlock>
-                    <TextBlock 
-                 Padding="5"
-                 Grid.Column="1"
-                 Text="{Binding TE}"
-                 ></TextBlock>
-                    <TextBlock 
-                Padding="5"
-                Grid.Column="2"
-                Text="{Binding Name}"
-                ></TextBlock>
-                    <TextBlock 
-                Padding="5"
-                Grid.Column="4"
-                HorizontalAlignment="Center"
-                Text="{Binding Count}"></TextBlock>
-                </Grid>
-            </Border>
-        </DataTemplate>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <conv:BindingProxy x:Key="Proxy" Data="{Binding}"/>
     </Page.Resources>
 
 
@@ -444,6 +71,7 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock VerticalAlignment="Center" Text="Клиент"></TextBlock>
                     <ComboBox
+                        AutomationProperties.AutomationId="SelectClient"
                         MaxHeight="40"
                         ItemsSource="{Binding Suppliers}"
                         SelectedItem="{Binding SelectedSupplier, Mode=TwoWay}"
@@ -461,12 +89,14 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock VerticalAlignment="Center" Text="Ячейка"></TextBlock>
                     <ComboBox
+                        AutomationProperties.AutomationId="SelectCell"
                         MaxHeight="40"
                         ItemsSource="{Binding Cells}"
                         SelectedItem="{Binding SelectedCell, Mode=TwoWay}"
                         Grid.Row="0"
                         Grid.Column="1"
-                        Margin="15 10 15 10" SelectionChanged="ComboBox_SelectionChanged"/>
+                        Margin="15 10 15 10" 
+                        />
                 </Grid>
                 <!--Cell-->
                 <Grid 
@@ -537,14 +167,64 @@
                     x:Name="SWCreatingAssembly" 
                     Visibility="Visible">
 
-                    <ItemsControl 
-                                Grid.Row="0" 
-                                ItemsSource="{Binding Items}"
-                                Margin="0,0,0,58" 
-                                >
+                    <DataGrid ItemsSource="{Binding Items}"
+          SelectedItem="{Binding SelectedLine}"
+          AutoGenerateColumns="False"
+          CanUserAddRows="False"
+          GridLinesVisibility="Horizontal"
+          HeadersVisibility="Column"
+          RowHeight="30">
 
-                    </ItemsControl>
-                    
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <EventSetter Event="MouseDoubleClick" Handler="DataGridRow_MouseDoubleClick"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsError}" Value="True">
+                                        <Setter Property="Background" Value="#FFFFCCCC"/>
+                                        <Setter Property="ToolTip" Value="{Binding Message}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
+
+                        <DataGrid.Columns>
+                            <!-- Базовые колонки (показываются всегда) -->
+                            <DataGridTextColumn Header="Артикул" Binding="{Binding Sku}" Width="120" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Наименование" Binding="{Binding Name}" Width="*" IsReadOnly="True"/>
+
+                            <!-- Динамические колонки: появляются ТОЛЬКО если в Items есть непустые данные -->
+                            <DataGridTextColumn Header="ТЕ" 
+                            Binding="{Binding TE, UpdateSourceTrigger=PropertyChanged}" 
+                            Width="110"
+                            Visibility="{Binding Data.HasTE, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
+
+                            <DataGridTextColumn Header="Партия" 
+                            Binding="{Binding Batch, UpdateSourceTrigger=PropertyChanged}" 
+                            Width="110"
+                            Visibility="{Binding Data.HasBatches, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
+
+                            <DataGridTextColumn Header="Срок годности" 
+                            Binding="{Binding ExpirationDate, UpdateSourceTrigger=PropertyChanged}" 
+                            Width="110"
+                            Visibility="{Binding Data.HasExpirationDates, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
+
+                            <!-- Базовые колонки количества, статуса и удаления -->
+                            <DataGridTextColumn Header="Кол-во" Binding="{Binding Count, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
+                            <DataGridTextColumn Header="Статус" Binding="{Binding Message}" Width="180" IsReadOnly="True"/>
+
+                            <DataGridTemplateColumn Width="80">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="Удалить"
+                            Command="{Binding Data.removeLine, Source={StaticResource Proxy}}"
+                            CommandParameter="{Binding}"
+                            Margin="2"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
 
                 </ScrollViewer>
                 <StackPanel 
@@ -553,6 +233,7 @@
                     HorizontalAlignment="Left" 
                     Margin="192,0,0,0">
                     <Button 
+                        AutomationProperties.AutomationId="CreateIncomeTaskBtn"
                         Command="{Binding createSession}" 
                         Padding="10" 
                         Margin="10"

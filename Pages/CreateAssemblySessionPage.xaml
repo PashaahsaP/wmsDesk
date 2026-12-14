@@ -5,13 +5,15 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
       xmlns:local="clr-namespace:WmsDesk"
       mc:Ignorable="d" 
+      x:Name="RootPage"
       d:DesignHeight="450" d:DesignWidth="800"
       Title="CreateAssemblySessionPage">
     <Page.Resources>
 
         <local:ZeroToVisibilityConverter x:Key="ZeroToVisibilityConverter" />
         <local:CatalogToBackgroundColorConverter x:Key="CatalogToBackgroundColorConverter"/>
-
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <FrameworkElement x:Key="ProxyElement" DataContext="{Binding}" />
         <DataTemplate DataType="{x:Type local:IncomeItemVm}">
             <Border
                 Margin="0 0 5 0"
@@ -19,7 +21,6 @@
                 BorderThickness="2">
                 <Grid 
                     
-                    MouseDown="Grid_MouseDown"
                     Background="Transparent"
                     >
                     <Grid.ColumnDefinitions>
@@ -119,8 +120,7 @@
                 BorderBrush="#efefef"
                 BorderThickness="2">
                 <Grid 
-               Background="Transparent"
-                MouseDown="Grid_MouseDown">
+               Background="Transparent">
 
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="0.1*"/>
@@ -137,7 +137,6 @@
                     Text="{Binding Sku}"
                     ></TextBlock>
                     <TextBlock 
-                    KeyDown="TextBox_KeyDown_1"
                     Padding="5"
                     Grid.Column="1"
                     Text="{Binding TE}"></TextBlock>
@@ -153,8 +152,6 @@
                     Grid.Column="3"
                     Margin="15 10 15 10"/>
                     <TextBlock
-                    Loaded="TextBox_Loaded"
-                    KeyDown="TextBox_KeyDown_Count"
                     Padding="5"
                     Grid.Column="5"
                     HorizontalAlignment="Center"
@@ -217,7 +214,6 @@
                                 RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                     CommandParameter="{Binding}"></Button>
                 <TextBox
-                    Loaded="TextBox_Loaded"
                     Padding="5"
                     Grid.Column="5"
                     HorizontalAlignment="Center"
@@ -236,8 +232,7 @@
                 BorderBrush="#efefef"
                 BorderThickness="2">
                 <Grid 
-                    Background="Transparent"
-                MouseDown="Grid_MouseDown">
+                    Background="Transparent" >
 
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="0.1*"/>
@@ -335,7 +330,6 @@
                 <TextBox
                     Padding="5"
                     Grid.Column="5"
-                    KeyDown="TextBox_KeyDown_Count"
                     HorizontalAlignment="Center"
                     Text="{Binding Count, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                     <TextBox.InputBindings>
@@ -352,7 +346,6 @@
                 BorderBrush="Red"
                 BorderThickness="2">
                 <Grid 
-                    MouseDown="Grid_MouseDown_1"
                     Background="Red"
                     >
                     <Grid.ColumnDefinitions>
@@ -397,7 +390,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-
+        <ContentControl Visibility="Collapsed" Content="{StaticResource ProxyElement}" />
         <Grid Visibility="Visible" 
                           Grid.Row="1" 
                           Background="White"
@@ -461,7 +454,8 @@
                         SelectedItem="{Binding SelectedCell, Mode=TwoWay}"
                         Grid.Row="0"
                         Grid.Column="1"
-                        Margin="15 10 15 10" SelectionChanged="ComboBox_SelectionChanged"/>
+                        Margin="15 10 15 10" 
+                        />
                 </Grid>
                 <!--Cell-->
                 <Grid 
@@ -506,13 +500,14 @@
 
                 <ListBox
                     Grid.Row="1"
+                    x:Name="listItems"
+                    PreviewMouseLeftButtonUp="listItems_PreviewMouseLeftButtonUp"
                     ItemsSource="{Binding CatalogItems}"
                     DisplayMemberPath="Name"
-                    SelectedItem="{Binding SelectedCatalogItem, Mode=OneWayToSource}"
+                    SelectedItem="{Binding SelectedCatalogItem, Mode=TwoWay}"
                     Margin="0 0 10 20"
                     ScrollViewer.VerticalScrollBarVisibility="Auto" 
-                    x:Name="listItems"
-                    SelectionChanged="listItems_SelectionChanged">
+                    >
 
                 </ListBox>
             </Grid>
@@ -532,13 +527,51 @@
                     x:Name="SWCreatingAssembly" 
                     Visibility="Visible">
 
-                    <ItemsControl 
-                                Grid.Row="0" 
-                                ItemsSource="{Binding Items}"
-                                Margin="0,0,0,58" 
-                                >
+                    <DataGrid ItemsSource="{Binding Items}"
+          SelectedItem="{Binding SelectedLine, Mode=TwoWay}"
+          AutoGenerateColumns="False"
+          CanUserAddRows="False"
+          SelectionMode="Single"
+          MouseDoubleClick="DataGrid_MouseDoubleClick">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Setter Property="Background" Value="White"/>
+                                <Style.Triggers>
+                                    <!-- Красная подсветка для нехватки товара или неизвестного SKU -->
+                                    <DataTrigger Binding="{Binding IsError}" Value="True">
+                                        <Setter Property="Background" Value="#FFFFCDD2"/>
+                                        <Setter Property="ToolTip" Value="{Binding Message}"/>
+                                    </DataTrigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter Property="BorderBrush" Value="#FF1976D2"/>
+                                        <Setter Property="BorderThickness" Value="1.5"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
 
-                    </ItemsControl>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Артикул" Binding="{Binding Sku}" IsReadOnly="True" Width="110"/>
+                            <DataGridTextColumn Header="Наименование" Binding="{Binding Name}" IsReadOnly="True" Width="*"/>
+                            <DataGridTextColumn Header="Ячейка / ТЕ" Binding="{Binding CellName}" IsReadOnly="True" Width="110"/>
+                            <!-- Динамически скрываемые колонки, если в списке нет партий/дат -->
+                            <DataGridTextColumn Header="Партия" Binding="{Binding Batch}" IsReadOnly="True" Width="90"
+                    Visibility="{Binding DataContext.HasBatches, Source={StaticResource ProxyElement}, Converter={StaticResource BoolToVis}}"/>
+                            <DataGridTextColumn Header="Срок годности" Binding="{Binding ExpirationDate}" IsReadOnly="True" Width="105"
+                    Visibility="{Binding DataContext.HasExpirationDates, Source={StaticResource ProxyElement}, Converter={StaticResource BoolToVis}}"/>
+                            <DataGridTextColumn Header="Кол-во" Binding="{Binding RequiredCount}" IsReadOnly="True" Width="70"/>
+                            <DataGridTextColumn Header="Статус" Binding="{Binding Message}" IsReadOnly="True" Width="180"/>
+                            <DataGridTemplateColumn Width="70">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="Удалить"
+                            Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                            CommandParameter="{Binding}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
 
 
                 </ScrollViewer>

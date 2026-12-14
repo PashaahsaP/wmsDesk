@@ -80,9 +80,10 @@
                         Background="{StaticResource TitleColorBrush}"
                        >
                     <Button 
-                     Style="{StaticResource TitleMenuItem}"
-                    Command="{Binding callHomeWindow}"
-                     Content="Home"
+                        AutomationProperties.AutomationId="HomeBtn"
+                        Style="{StaticResource TitleMenuItem}"
+                        Command="{Binding callHomeWindow}"
+                        Content="Home"
                      />
                     <ItemsControl  ItemsSource="{Binding LeftMenuItems}">
                         <ItemsControl.ItemsPanel>

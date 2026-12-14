@@ -19,8 +19,105 @@ using WmsDesk.ViewModels;
 namespace WmsDesk
 {
     record Result(bool success);
+    public record CommitResult(bool Success, string SessionId, string Error);
     public class Client
     {
+        internal async Task<List<IncomeLineVm>> PreviewIncomeSessionAsync(int supplierId, object lines, string ip)
+        {
+            try
+            {
+                var payload = new { supplierId, lines };
+                var json = JsonConvert.SerializeObject(payload);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+                var response = await client.PostAsync($"http://{ip}:3000/income_session/preview", content);
+                response.EnsureSuccessStatusCode();
+                string data = await response.Content.ReadAsStringAsync();
+                return JsonConvert.DeserializeObject<List<IncomeLineVm>>(data) ?? new List<IncomeLineVm>();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Ошибка предпросмотра приёмки");
+                MessageBox.Show($"Ошибка проверки файла приёмки: {ex.Message}");
+                return new List<IncomeLineVm>();
+            }
+        }
+
+        // 2. Финальное атомарное создание сессии приёмки
+        internal async Task<CommitResult> CommitIncomeSessionAsync(int supplierId, string incomeCellId, object items, string ip)
+        {
+            try
+            {
+                var payload = new { supplierId, incomeCellId, items };
+                var json = JsonConvert.SerializeObject(payload);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+                var response = await client.PostAsync($"http://{ip}:3000/income_session/commit", content);
+                string data = await response.Content.ReadAsStringAsync();
+                return JsonConvert.DeserializeObject<CommitResult>(data)
+                       ?? new CommitResult(false, null, "Пустой ответ от сервера");
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Ошибка создания сессии приёмки");
+                return new CommitResult(false, null, ex.Message);
+            }
+        }
+        internal async Task<List<AvailableStockVm>> GetAvailableGoodsAsync(string catalogId, string ip)
+        {
+            try
+            {
+                var response = await client.GetAsync($"http://{ip}:3000/goods/available/{catalogId}");
+                response.EnsureSuccessStatusCode();
+                string data = await response.Content.ReadAsStringAsync();
+                return JsonConvert.DeserializeObject<List<AvailableStockVm>>(data) ?? new List<AvailableStockVm>();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Ошибка получения доступных остатков");
+                MessageBox.Show($"Ошибка загрузки остатков: {ex.Message}");
+                return new List<AvailableStockVm>();
+            }
+        }
+
+        // 2. Предпросмотр автоподбора (FEFO + освобождение мелких ячеек) при загрузке файла
+        internal async Task<List<AssemblyLineVm>> PreviewAssemblySessionAsync(int supplierId, object lines, string ip)
+        {
+            try
+            {
+                var payload = new { supplierId, lines };
+                var json = JsonConvert.SerializeObject(payload);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+                var response = await client.PostAsync($"http://{ip}:3000/assembly_session/preview", content);
+                response.EnsureSuccessStatusCode();
+                string data = await response.Content.ReadAsStringAsync();
+                return JsonConvert.DeserializeObject<List<AssemblyLineVm>>(data) ?? new List<AssemblyLineVm>();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Ошибка предпросмотра сборки");
+                MessageBox.Show($"Ошибка расчета предпросмотра: {ex.Message}");
+                return new List<AssemblyLineVm>();
+            }
+        }
+
+        // 3. Финальное атомарное создание сессии сборки
+        internal async Task<CommitResult> CommitAssemblySessionAsync(int supplierId, string outCellId, object items, string ip)
+        {
+            try
+            {
+                var payload = new { supplierId, outCellId, items };
+                var json = JsonConvert.SerializeObject(payload);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+                var response = await client.PostAsync($"http://{ip}:3000/assembly_session/commit", content);
+                string data = await response.Content.ReadAsStringAsync();
+                return JsonConvert.DeserializeObject<CommitResult>(data)
+                       ?? new CommitResult(false, null, "Пустой ответ от сервера");
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Ошибка создания сессии сборки");
+                return new CommitResult(false, null, ex.Message);
+            }
+        }
         private readonly HttpClient client = new HttpClient();
         
         internal async Task<Result> CreateAssebmlySession(AssemblySession session, List<Goods> goods, List<Goods> updateGoods, List<SessionItem> incomeItems,  string ip)

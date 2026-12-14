@@ -26,9 +26,12 @@
                             <ColumnDefinition/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Margin="5">Имя</TextBlock>
-                        <TextBox Grid.Column="1" 
-                         x:Name="TbText"  
-                         Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"></TextBox>
+                        <TextBox 
+                            Grid.Column="1" 
+                            x:Name="TbText"  
+                            Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                            AutomationProperties.AutomationId="TextBoxName"
+                                 ></TextBox>
                     </Grid>
                     <Grid Margin="5">
                         <Grid.ColumnDefinitions>
@@ -37,7 +40,8 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Margin="5">Артикул</TextBlock>
                         <TextBox Grid.Column="1" 
-                         x:Name="tbSku"  
+                         x:Name="tbSku"
+                                 AutomationProperties.AutomationId="TextBoxSku"
                          Text="{Binding Sku, UpdateSourceTrigger=PropertyChanged}"></TextBox>
                     </Grid>
 
@@ -47,14 +51,21 @@
                             <ColumnDefinition/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Margin="5"> ШК</TextBlock>
-                        <TextBox Grid.Column="1" x:Name="tbBarcode"  Text="{Binding DataContext.TbBarcode, RelativeSource={RelativeSource AncestorType=ContentControl} }"></TextBox>
+                        <TextBox 
+                            Grid.Column="1"
+                            x:Name="tbBarcode"
+                            Text="{Binding DataContext.TbBarcode, RelativeSource={RelativeSource AncestorType=ContentControl} }"
+                            AutomationProperties.AutomationId="TextBoxBarcode"
+                            ></TextBox>
                     </Grid>
                     <Button 
                 x:Name="btnCatalogBorkAdd" 
                 Height="30" 
                 Width="120"
                 Margin="5"                
-                Command="{Binding DataContext.addBarcode, RelativeSource={RelativeSource AncestorType=ContentControl} }">Добавить шк</Button>
+                Command="{Binding DataContext.addBarcode, RelativeSource={RelativeSource AncestorType=ContentControl} }"
+                        AutomationProperties.AutomationId="AddBarcodeBtn"
+                        >Добавить шк</Button>
                     <Button 
                 x:Name="btnCatalogBoAdd" 
                 Height="30" 
@@ -72,7 +83,10 @@
                 Width="120"
                 Margin="5"
                 IsEnabled="{Binding DataContext.IsEnabledAppend, RelativeSource={RelativeSource AncestorType=ContentControl} }"
-                Command="{Binding DataContext.addEntity, RelativeSource={RelativeSource AncestorType=ContentControl} }">Добавить</Button>
+                Command="{Binding DataContext.addEntity, RelativeSource={RelativeSource AncestorType=ContentControl} }"
+                        AutomationProperties.AutomationId="AddCatalogBtn"
+                        
+                        >Добавить</Button>
                     <TextBlock 
                        Text="{Binding DataContext.TblockError, 
                         UpdateSourceTrigger=PropertyChanged, 
@@ -410,6 +424,7 @@ RelativeSource={RelativeSource AncestorType={x:Type ContentControl}}}"
                 </Grid.ColumnDefinitions>
                 <ComboBox
                     Name="CBSuppliersCatalog"
+                    AutomationProperties.AutomationId="SelectSupplier"
                     Grid.Row="0"
                     Grid.Column="0"
                     Height="30"
@@ -446,6 +461,7 @@ RelativeSource={RelativeSource AncestorType={x:Type ContentControl}}}"
                 </StackPanel>
 
                 <ListBox
+                    AutomationProperties.AutomationId="CatalogList"
                     ItemsSource="{Binding ItemsList}"
                     SelectedItem="{Binding SelectedItem, Mode=OneWayToSource}"
                     Margin="0 0 10 0"

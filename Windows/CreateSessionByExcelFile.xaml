@@ -11,52 +11,53 @@
         Width="350"
         ResizeMode="NoResize">
     <Window.Resources>
-        <DataTemplate DataType="{x:Type local:AddingExcelFile}">
-            <Grid>
+        <DataTemplate DataType="{x:Type local:ColumnMappingRow}">
+            <Grid Margin="0,4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="0.5*"/>
                     <ColumnDefinition Width="0.5*"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock 
                     Grid.Column="0"
-                    Text="{Binding FieldName, Mode=TwoWay}"></TextBlock>
+                    VerticalAlignment="Center"
+                    Text="{Binding Field.DisplayName}"/>
                 <ComboBox 
                     Grid.Column="1"
-                    ItemsSource="{Binding FileField, Mode=TwoWay}"
-                    SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
-                    ></ComboBox>
+                    ItemsSource="{Binding AvailableColumns}"
+                    DisplayMemberPath="Name"
+                    SelectedItem="{Binding SelectedColumn, Mode=TwoWay}"/>
             </Grid>
-            
         </DataTemplate>
         <local:FileTypeToVisibilityConverter x:Key="FileTypeToVisibilityConverter"/>
     </Window.Resources>
 
-    <Grid>
+    <Grid Margin="10">
         <Grid.RowDefinitions>
-            <RowDefinition Height="0.1*"/>
-            <RowDefinition Height="0.8*"/>
-            <RowDefinition Height="0.1*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
+
         <ComboBox
-            Visibility="{Binding FileType, Mode=TwoWay, Converter={StaticResource FileTypeToVisibilityConverter}}"
+            Visibility="{Binding FileType, Converter={StaticResource FileTypeToVisibilityConverter}}"
             ItemsSource="{Binding TablesList}"
             SelectedItem="{Binding SelectedTable, Mode=TwoWay}"
             Grid.Row="0"
             Height="25"
+            Margin="0,0,0,10"
             HorizontalAlignment="Left"
-            Width="90">
-        </ComboBox>
-        <ItemsControl
-            Grid.Row="1"
-            ItemsSource="{Binding Data, Mode=TwoWay}">
-        </ItemsControl>
+            Width="150"/>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding MappingRows}"/>
+        </ScrollViewer>
+
         <Button
             Command="{Binding parseData}"
             Grid.Row="2"
             Height="30"
-            Width="100"
-            Content="Сохранить"></Button>
-    
+            Width="120"
+            Margin="0,10,0,0"
+            Content="Сохранить"/>
     </Grid>
-
 </Window>

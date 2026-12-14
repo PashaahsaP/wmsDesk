@@ -21,19 +21,20 @@ namespace WmsDesk.Windows
     /// </summary>
     public partial class CreateSessionByExcelFile : Window
     {
-        public List<IncomeItemVm> Result = new List<IncomeItemVm>();
+        public List<DocumentLineVm> Result { get; set; } = new();
+
         public CreateSessionByExcelFile(CreateSessionByExcelFileViewModel vm, FileReader reader)
         {
-            
-                foreach (var item in reader.filesInfo[0].SessionField)
-                {
-                    // в вм добавить коллецию из коллеций
-                    vm.Data.Add(new AddingExcelFile() { FieldName = item, FileField = reader.filesInfo[0].FileField });
-                    vm.Dialog = this;
-                    vm.Reader = reader;
-                    vm.TablesList = reader.TablesList;
-                }
-            
+            vm.Dialog = this;
+            vm.Reader = reader;
+            vm.TablesList = reader.Tables.Select(t => t.TableName).ToList();
+
+            if (vm.TablesList.Count > 0)
+            {
+                // Присвоение SelectedTable автоматически заполнит MappingRows
+                vm.SelectedTable = vm.TablesList[0];
+            }
+
             DataContext = vm;
             InitializeComponent();
         }
