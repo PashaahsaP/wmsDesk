@@ -157,6 +157,7 @@ namespace WmsDesk
         #region bisiness member
 
         public string ip { get; set; }
+        private bool _isRightPanelOpen = false;
         private CollapseMenuItem _leftCollapseItem;
         private CollapseMenuItem _rightCollapseItem;
         private double _rightItemSourceWidth;
@@ -413,7 +414,16 @@ namespace WmsDesk
             LeftMenuItems.CollectionChanged += (s, e) => UpdateTabsVisibility(true);
             RightMenuItems.CollectionChanged += (s, e) =>
             {
-                UpdateColumnWidths();
+
+                bool hasItems = RightMenuItems.Count > 1; // > 1, так как 1 элемент — это сама кнопка "..."
+
+                // Меняем пропорции 50/50 ТОЛЬКО в момент открытия или закрытия правой панели
+                if (hasItems != _isRightPanelOpen)
+                {
+                    _isRightPanelOpen = hasItems;
+                    UpdateColumnWidths();
+                }
+
                 UpdateTabsVisibility(false);
             };
              
