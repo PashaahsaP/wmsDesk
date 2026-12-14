@@ -98,6 +98,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Button}">
+                    
                     <Border Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
                         <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" Text="{TemplateBinding Content}" />
                     </Border>
@@ -113,13 +114,11 @@
     </Style>
     <Style TargetType="{x:Type Button}" x:Key="TitleMenuItem" BasedOn="{StaticResource TitleMenuItemBase}">
         <Setter Property="Background" Value="{StaticResource TitleColorBrush}"/>
-        <Setter Property="Foreground" Value="White"/>
-        
+        <Setter Property="Foreground" Value="White"/> 
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{StaticResource TitleMenuOverBrush}"></Setter>
+                <Setter Property="Background" Value="{StaticResource TitleMenuOverBrush}"/>
             </Trigger>
-             
             <DataTrigger Binding="{Binding IsSelected}" Value="True">
                 <Setter Property="Background" Value="White"/>
                 <Setter Property="Foreground" Value="{StaticResource RegularBlueBrush}"/>
@@ -127,16 +126,48 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
                             <Border Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
-                                <StackPanel Orientation="Horizontal"  >
+                                <StackPanel Orientation="Horizontal">
                                     <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" Text="{TemplateBinding Content}" />
                                     <Button CommandParameter="{Binding}" Style="{StaticResource CloseImageButton}" Command="{Binding DataContext.closeMenuItem, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                                    
                                 </StackPanel>
                             </Border>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
             </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="{x:Type Button}" x:Key="TitleMenuInvisibleItem" BasedOn="{StaticResource TitleMenuItem}">
+        <Setter Property="Width" Value="0"/>
+
+    </Style>
+    <Style TargetType="{x:Type Button}" x:Key="CollapseMenuItemStyle" >
+        <Setter Property="Width" Value="30"/>
+        <Setter Property="Background">
+            <Setter.Value>
+                <ImageBrush ImageSource="pack://application:,,,/Images/three_dots.png" Stretch="UniformToFill"/>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border Background="{TemplateBinding Background}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <ImageBrush ImageSource="pack://application:,,,/Images/three_dots_hover.png" Stretch="UniformToFill"/>
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+
+             
+          
         </Style.Triggers>
     </Style>
     <!--Title menu item selected-->

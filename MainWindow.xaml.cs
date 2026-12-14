@@ -140,7 +140,7 @@ namespace WmsDesk
             ExcelPackage.License.SetNonCommercialPersonal("Pavel Semenov");
             InitializeComponent();
 
-            vm.LeftMenuItems = new ObservableCollection<WmsDesk.MenuItem>();
+            //vm.LeftMenuItems = new ObservableCollection<WmsDesk.MenuItem>();
         }
         private async void Window_Loaded(object sender, RoutedEventArgs e)
         {
@@ -205,7 +205,11 @@ namespace WmsDesk
                 //vm.LeftMenuItems.Remove(item);
             }
         }
-
+        private void CollectionViewSource_Filter(object sender, FilterEventArgs e)
+        {
+            // Оставляем только обычные MenuItem, исключая наследника CollapseMenuItem
+            e.Accepted = !(e.Item is CollapseMenuItem);
+        }
         private void Window_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Escape)
@@ -223,6 +227,47 @@ namespace WmsDesk
 
                 }
 
+            }
+        }
+
+        private void Button_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.ContextMenu != null)
+            {
+                // Обязательно указываем кнопку как цель, чтобы меню открылось рядом с ней
+                // и корректно унаследовало DataContext
+                button.ContextMenu.PlacementTarget = button;
+                button.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+                button.ContextMenu.IsOpen = true;
+            }
+        }
+
+        private void Button_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (sender is Button btn && btn.DataContext is MenuItem item && btn.ActualWidth > 0)
+            {
+                if (Math.Abs(item.PanelWidth - btn.ActualWidth) > 1)
+                {
+                    item.PanelWidth = btn.ActualWidth;
+                    vm.UpdateTabsVisibility(item.IsLeftSidePanel);
+                }
+            }
+        }
+
+        private void ItemsControl_SizeChanged_left(object sender, SizeChangedEventArgs e)
+        {
+            if (DataContext is MainViewModel vm)
+            {
+                vm.LeftItemSourceWidth = e.NewSize.Width;
+
+            }
+        }
+
+        private void ItemsControl_SizeChanged_right(object sender, SizeChangedEventArgs e)
+        {
+            if (DataContext is MainViewModel vm)
+            {
+                vm.RightItemSourceWidth = e.NewSize.Width;
             }
         }
     }

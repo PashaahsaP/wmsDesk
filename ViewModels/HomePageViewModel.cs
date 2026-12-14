@@ -88,7 +88,7 @@ namespace WmsDesk.ViewModels
             {
                 item.IsSelected = false;
             }
-            vm.LeftMenuItems.Add(menuItem); // добавить в панель
+            vm.LeftMenuItems.Insert(0,menuItem); // добавить в панель
             vm.LeftCurrentPage = menuItem.Page; // Выделенный элемент на панели
             vm.HomePage = null; //закрыть боковую панель
         }

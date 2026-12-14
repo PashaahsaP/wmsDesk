@@ -26,7 +26,41 @@
          Command="{Binding moveToLeft}"/>
 
     </Window.InputBindings>
+    <Window.Resources>
 
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <DataTemplate DataType="{x:Type local:MenuItem}">
+            <Button Command="{Binding DataContext.selectMenuItem, RelativeSource={RelativeSource AncestorType=Window}}"
+            CommandParameter="{Binding}"
+            Style="{StaticResource TitleMenuItem}" 
+            Content="{Binding Title}"
+            Visibility="{Binding IsTabVisible, Converter={StaticResource BoolToVis}}"
+            SizeChanged="Button_SizeChanged"
+            MouseDown="Button_MouseDown"/>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type local:CollapseMenuItem}">
+            <Button Style="{StaticResource CollapseMenuItemStyle}" 
+            Content="{Binding Title}" 
+            Visibility="{Binding IsTabVisible, Converter={StaticResource BoolToVis}}"
+            Click="Button_Click">
+                <Button.ContextMenu>
+                    <!-- Фильтр больше не нужен, так как в InvisibleMenuItems попадают только скрытые вкладки -->
+                    <ContextMenu ItemsSource="{Binding InvisibleMenuItems}">
+                        <ContextMenu.ItemContainerStyle>
+                            <Style TargetType="{x:Type MenuItem}">
+                                <Setter Property="Header" Value="{Binding Title}" />
+                                <Setter Property="Command" Value="{Binding PlacementTarget.DataContext.expandMenu, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <Setter Property="CommandParameter" Value="{Binding}" />
+                            </Style>
+                        </ContextMenu.ItemContainerStyle>
+                    </ContextMenu>
+                </Button.ContextMenu>
+            </Button>
+        </DataTemplate>
+
+    </Window.Resources>
     <Grid   x:Name="Main">
         <Grid.ColumnDefinitions>
             <ColumnDefinition/>
@@ -65,14 +99,14 @@
                 Grid.Row="1" 
                Panel.ZIndex="999"
                Grid.RowSpan="2"
-                Content="{Binding HomePage}"/>
+                Content="{Binding HomePage}" />
         <Border Panel.ZIndex="-1" Grid.Row="1" Grid.ColumnSpan="2"
                 Padding="{Binding TitleMenuPadding}"
                 Height="{Binding MenuTitleHeight}" >
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="0.5*"/>
-                    <ColumnDefinition Width="0.5*"/>
+                    <ColumnDefinition Width="{Binding LeftPanelWidth, Mode=TwoWay, FallbackValue=0.5*}" />
+                    <ColumnDefinition Width="{Binding RightPanelWidth, Mode=TwoWay, FallbackValue=0.5*}"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0"  x:Name="containerMenuItem"
                         Orientation="Horizontal" 
@@ -91,19 +125,7 @@
                                 <StackPanel Orientation="Horizontal"/>
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Command="{Binding DataContext.selectLeftMenuItem, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    CommandParameter="{Binding}"
-                                    Style="{StaticResource TitleMenuItem}" 
-                                    Content="{Binding Title}" MouseDown="Button_MouseDown"
-                                    
-                                    >
-
-
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
+                        
                         <ItemsControl.InputBindings>
                             <MouseBinding CommandParameter="{Binding}" Command="{Binding closeMenuItem}" MouseAction="MiddleClick"/>
                         </ItemsControl.InputBindings>
@@ -116,24 +138,13 @@
                             Height="{Binding MenuTitleHeight}" 
                             Background="{StaticResource TitleColorBrush}"
                            >
-                    <ItemsControl  ItemsSource="{Binding RightMenuItems}">
+                    <ItemsControl  ItemsSource="{Binding RightMenuItems}"
+                                   >
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Orientation="Horizontal"/>
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Command="{Binding DataContext.selectRightMenuItem, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    CommandParameter="{Binding}"
-                                    Style="{StaticResource TitleMenuItem}" 
-                                    Content="{Binding Title}" MouseDown="Button_MouseDown"
-                    >
-
-
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
                         <ItemsControl.InputBindings>
                             <MouseBinding CommandParameter="{Binding}" Command="{Binding closeMenuItem}" MouseAction="MiddleClick"/>
                         </ItemsControl.InputBindings>
@@ -151,14 +162,16 @@
                 <ColumnDefinition Width="{Binding CenterWidth, Mode=TwoWay, FallbackValue=0.01*}"/>
                 <ColumnDefinition Width="{Binding RightWidth, Mode=TwoWay, FallbackValue=0.5*}" />
             </Grid.ColumnDefinitions>
-            <Frame 
+            <Frame
+                
+                SizeChanged="ItemsControl_SizeChanged_left"
                 Grid.Column="0"
                 x:Name="PagesFrame" 
                 NavigationUIVisibility="Hidden" 
                 Panel.ZIndex="-2"
                 Content="{Binding LeftCurrentPage}"/>
 
-            <GridSplitter 
+            <GridSplitter
                 Grid.Column="1"
                 Grid.RowSpan="2"
                 Width="3"
@@ -168,6 +181,7 @@
                   Background="{StaticResource TitleColorBrush}"
                   ResizeBehavior="PreviousAndNext"/>
             <Frame 
+                SizeChanged="ItemsControl_SizeChanged_right"
                 Grid.Column="2"
                 x:Name="PagesFrameRight" 
                 NavigationUIVisibility="Hidden" 

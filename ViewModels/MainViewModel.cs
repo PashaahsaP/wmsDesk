@@ -46,7 +46,10 @@ namespace WmsDesk
     public class MenuItem : INotifyPropertyChanged
     {
         private bool _isSelected;
+        private bool _isLeftSidePanel = true;
+        private double _panelWidth = 40;
         private Page _page;
+        private bool _isTabVisible = true;
         public string Title { get; set; }
         public bool IsSelected
         {
@@ -58,6 +61,30 @@ namespace WmsDesk
             {
                 _isSelected = value;
                 OnPropertyChanged(nameof(IsSelected));
+            }
+        }
+        public bool IsLeftSidePanel
+        {
+            get
+            {
+                return _isLeftSidePanel;
+            }
+            set
+            {
+                _isLeftSidePanel = value;
+                OnPropertyChanged(nameof(IsLeftSidePanel));
+            }
+        }
+        public double PanelWidth
+        {
+            get
+            {
+                return _panelWidth;
+            }
+            set
+            {
+                _panelWidth = value;
+                OnPropertyChanged(nameof(PanelWidth));
             }
         }
         public Page Page
@@ -72,24 +99,95 @@ namespace WmsDesk
                 OnPropertyChanged(nameof(Page));
             }
         }
-
+        public bool IsTabVisible
+        {
+            get => _isTabVisible;
+            set
+            {
+                if (_isTabVisible != value)
+                {
+                    _isTabVisible = value;
+                    OnPropertyChanged(nameof(IsTabVisible));
+                }
+            }
+        }
         public IState State { get; set; }
 
         public event PropertyChangedEventHandler PropertyChanged;
         public void OnPropertyChanged(string propertyName) =>
            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
+    public class CollapseMenuItem : MenuItem
+    {
+        private ObservableCollection<MenuItem> _invisibleMenuItems = new ObservableCollection<MenuItem>();
+
+        // Используем IsTabVisible от базового класса, чтобы управлять видимостью самой кнопки "..."
+        public ObservableCollection<MenuItem> InvisibleMenuItems
+        {
+            get => _invisibleMenuItems;
+            set
+            {
+                _invisibleMenuItems = value;
+                OnPropertyChanged(nameof(InvisibleMenuItems));
+            }
+        }
+
+        public ICommand expandMenu { get; set; }
+
+        public CollapseMenuItem(Action<MenuItem> onSelectHiddenItem)
+        {
+            IsTabVisible = false; // По умолчанию кнопка скрыта
+            expandMenu = new RelayCommand((o) =>
+            {
+                if (o is MenuItem menuItem)
+                {
+                    onSelectHiddenItem?.Invoke(menuItem);
+                }
+            });
+        }
+
+        
+        public void OnPropertyChanged(string propertyName) =>
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        public event PropertyChangedEventHandler PropertyChanged;
+
+    }
     public class MainViewModel : INotifyPropertyChanged
     {
         #region bisiness member
 
         public string ip { get; set; }
+        private bool _isRightPanelOpen = false;
+        private CollapseMenuItem _leftCollapseItem;
+        private CollapseMenuItem _rightCollapseItem;
+        private double _rightItemSourceWidth;
+        private double _leftItemSourceWidth;
 
         private ObservableCollection<MenuItem> _leftMenuItems = new ObservableCollection<MenuItem>();
         private ObservableCollection<MenuItem> _rightMenuItems = new ObservableCollection<MenuItem>();
         private GridLength _leftWidth = new GridLength(1, GridUnitType.Star);
         private GridLength _centerWidth = new GridLength(0, GridUnitType.Star);
         private GridLength _rightWidth = new GridLength(0, GridUnitType.Star);
+        private bool _leftPanelIsCollapsed = false;
+        private bool _rightPanelIsCollapsed = false;
+        public bool LeftPanelIsCollapsed
+        {
+            get => _leftPanelIsCollapsed;
+            set
+            {
+                _leftPanelIsCollapsed = value;
+                OnPropertyChanged(nameof(LeftPanelIsCollapsed));
+            }
+        }
+        public bool RightPanelIsCollapsed
+        {
+            get => _rightPanelIsCollapsed;
+            set
+            {
+                _rightPanelIsCollapsed = value;
+                OnPropertyChanged(nameof(RightPanelIsCollapsed));
+            }
+        }
 
         public ObservableCollection<MenuItem> LeftMenuItems
         {
@@ -109,22 +207,26 @@ namespace WmsDesk
 
                 OnPropertyChanged(nameof(RightMenuItems));
 
-                if (RightMenuItems.Count != 0)
-                {
-                    LeftWidth = new GridLength(0.5, GridUnitType.Star);
-                    CenterWidth = new GridLength(0.01, GridUnitType.Star);
-                    RightWidth = new GridLength(0.5, GridUnitType.Star);
-                }
-                else
-                {
-                    LeftWidth = new GridLength(1, GridUnitType.Star);
-                    CenterWidth = new GridLength(0, GridUnitType.Star);
-                    RightWidth = new GridLength(0, GridUnitType.Star);
-                }
-                OnPropertyChanged(nameof(LeftWidth));
-                OnPropertyChanged(nameof(CenterWidth));
-                OnPropertyChanged(nameof(RightWidth));
+                
 
+            }
+        }
+        public double RightItemSourceWidth
+        {
+            get => _rightItemSourceWidth;
+            set
+            {
+                _rightItemSourceWidth = value;
+                UpdateTabsVisibility(false); // Пересчитываем правую панель при ресайзе
+            }
+        }
+        public double LeftItemSourceWidth
+        {
+            get => _leftItemSourceWidth;
+            set
+            {
+                _leftItemSourceWidth = value;
+                UpdateTabsVisibility(true); // Пересчитываем левую панель при ресайзе
             }
         }
         public MainWindow MainWindow { get; set; }
@@ -133,6 +235,32 @@ namespace WmsDesk
 
         #endregion
         #region Display Window
+        private GridLength _leftPanelWidth = new GridLength(0.5, GridUnitType.Star);
+        private GridLength _rightPanelWidth = new GridLength(0.5, GridUnitType.Star);
+        public GridLength LeftPanelWidth
+        {
+            get => _leftPanelWidth;
+            set
+            {
+                if (_leftPanelWidth != value)
+                {
+                    _leftPanelWidth = value;
+                    OnPropertyChanged(nameof(LeftPanelWidth));
+                }
+            }
+        }
+        public GridLength RightPanelWidth
+        {
+            get => _rightPanelWidth;
+            set
+            {
+                if (_rightPanelWidth != value)
+                {
+                    _rightPanelWidth = value;
+                    OnPropertyChanged(nameof(RightPanelWidth));
+                }
+            }
+        }
         private Window _window;
 
         /// <summary>
@@ -231,7 +359,9 @@ namespace WmsDesk
             set
             {
                 _leftWidth = value;
+                _leftPanelWidth = value;
                 OnPropertyChanged(nameof(LeftWidth));
+                OnPropertyChanged(nameof(LeftPanelWidth));
             }
         }
         public GridLength CenterWidth
@@ -249,15 +379,16 @@ namespace WmsDesk
             set
             {
                 _rightWidth = value;
+                _rightPanelWidth = value;
                 OnPropertyChanged(nameof(RightWidth));
+                OnPropertyChanged(nameof(RightPanelWidth));
             }
         }
         #region commands
         public ICommand collapseWindow { get; set; }
         public ICommand expandWindow { get; set; }
         public ICommand closeWindow { get; set; }
-        public ICommand selectLeftMenuItem { get; set; }
-        public ICommand selectRightMenuItem { get; set; }
+        public ICommand selectMenuItem { get; set; }
         public ICommand callHomeWindow { get; set; }
         public ICommand moveToLeft { get; set; }
         public ICommand moveToRight { get; set; }
@@ -269,36 +400,72 @@ namespace WmsDesk
         #endregion
 
         #endregion
-
+        #region command
+        
+        #endregion
         public MainViewModel(Window window)
         {
+            _leftCollapseItem = new CollapseMenuItem(item => SelectAndBringToFront(item, true)) { Title = "" };
+            _rightCollapseItem = new CollapseMenuItem(item => SelectAndBringToFront(item, false)) { Title = "" };
+
+            LeftMenuItems.Add(_leftCollapseItem);
+            RightMenuItems.Add(_rightCollapseItem);
+
+            LeftMenuItems.CollectionChanged += (s, e) => UpdateTabsVisibility(true);
+            RightMenuItems.CollectionChanged += (s, e) =>
+            {
+
+                bool hasItems = RightMenuItems.Count > 1; // > 1, так как 1 элемент — это сама кнопка "..."
+
+                // Меняем пропорции 50/50 ТОЛЬКО в момент открытия или закрытия правой панели
+                if (hasItems != _isRightPanelOpen)
+                {
+                    _isRightPanelOpen = hasItems;
+                    UpdateColumnWidths();
+                }
+
+                UpdateTabsVisibility(false);
+            };
+             
+            /*var leftResult = new ObservableCollection<MenuItem>();
+            leftResult.Add( new CollapseMenuItem(LeftVisibleMenuItems)); 
+            LeftVisibleMenuItems = leftResult;
+            var rightResult = new ObservableCollection<MenuItem>();
+            rightResult.Add(new CollapseMenuItem(RightVisibleMenuItems));
+            RightVisibleMenuItems = rightResult;*/
+
+
             #region Display Window
             _window = window;
             collapseWindow = new RelayCommand(o => _window.WindowState = WindowState.Minimized);
             expandWindow = new RelayCommand(o => _window.WindowState = WindowState.Maximized);
             closeWindow = new RelayCommand(o => _window.Close());
-            selectLeftMenuItem = new RelayCommand((o) =>
+            selectMenuItem = new RelayCommand((o) =>
             {
-                foreach (var item in LeftMenuItems)
-                {
-                    item.IsSelected = false;
-                }
                 MenuItem menuItem = o as MenuItem;
-                menuItem.IsSelected = true;
-                LeftCurrentPage = menuItem.Page;
+                if (menuItem.IsLeftSidePanel)
+                {
+                    foreach (var item in LeftMenuItems)
+                    {
+                        item.IsSelected = false;
+                    }
+                    menuItem.IsSelected = true;
+                    LeftCurrentPage = menuItem.Page;
+
+                }
+                else
+                {
+                    foreach (var item in RightMenuItems)
+                    {
+                        item.IsSelected = false;
+                    }
+                    menuItem.IsSelected = true;
+                    RightCurrentPage = menuItem.Page;
+
+                }
 
             });
-            selectRightMenuItem = new RelayCommand((o) =>
-            {
-                foreach (var item in RightMenuItems)
-                {
-                    item.IsSelected = false;
-                }
-                MenuItem menuItem = o as MenuItem;
-                menuItem.IsSelected = true;
-                RightCurrentPage = menuItem.Page;
-
-            });
+            
             _window.StateChanged += (s, e) =>
             {
                 OnPropertyChanged(nameof(TitlePadding));
@@ -358,87 +525,138 @@ namespace WmsDesk
             });
             moveToLeft = new RelayCommand(o =>
             {
-                if (RightMenuItems.Count != 0)
+                if (RightMenuItems.Count > 1)
                 {
+                    var selectedItem = RightMenuItems.FirstOrDefault(x => x.IsSelected);
+                    if (selectedItem == null) return;
+
                     LeftCurrentPage = null;
                     RightCurrentPage = null;
-                    var leftResult = new ObservableCollection<MenuItem>();
-                    var rightResult = new ObservableCollection<MenuItem>();
 
                     foreach (var item in LeftMenuItems)
-                    {
                         item.IsSelected = false;
-                        leftResult.Add(item);
-                    }
 
-                    foreach (var item in RightMenuItems)
+                    selectedItem.IsLeftSidePanel = true;
+                    RightMenuItems.Remove(selectedItem);
+                    LeftMenuItems.Insert(0, selectedItem);
+                    LeftCurrentPage = selectedItem.Page;
+
+                    if (RightMenuItems.Count > 1)
                     {
-                        if (item.IsSelected)
-                        {
-                            leftResult.Add(item);
-                            LeftCurrentPage = item.Page;
-                        }
-                        else
-                        {
-                            rightResult.Add(item);
-
-                        }
+                        var nextRight = RightMenuItems.First();
+                        nextRight.IsSelected = true;
+                        RightCurrentPage = nextRight.Page;
                     }
-                    if (rightResult.Count != 0)
-                    {
-                        var last = rightResult.Last();
-                        last.IsSelected = true;
-                        RightCurrentPage = last.Page;
-                    }
-                    RightMenuItems = rightResult;
-                    LeftMenuItems = leftResult;
-
+                    OnPropertyChanged(nameof(LeftMenuItems));
+                    OnPropertyChanged(nameof(RightMenuItems));
                 }
             });
             moveToRight = new RelayCommand(o =>
             {
-                if (LeftMenuItems.Count != 0)
+                if (LeftMenuItems.Count > 1)
                 {
+                    var selectedItem = LeftMenuItems.FirstOrDefault(x => x.IsSelected);
+                    if (selectedItem == null) return;
+
                     LeftCurrentPage = null;
                     RightCurrentPage = null;
-                    var leftResult = new ObservableCollection<MenuItem>();
-                    var rightResult = new ObservableCollection<MenuItem>();
 
                     foreach (var item in RightMenuItems)
-                    {
                         item.IsSelected = false;
-                        rightResult.Add(item);
-                    }
 
-                    foreach (var item in LeftMenuItems)
-                    {
-                        if (item.IsSelected)
-                        {
-                            rightResult.Add(item);
-                            RightCurrentPage = item.Page;
-                        }
-                        else
-                        {
-                            leftResult.Add(item);
+                    selectedItem.IsLeftSidePanel = false;
+                    LeftMenuItems.Remove(selectedItem);
+                    RightMenuItems.Insert(0, selectedItem);
+                    RightCurrentPage = selectedItem.Page;
 
-                        }
-                    }
-                    if (leftResult.Count != 0)
+                    if (LeftMenuItems.Count > 1)
                     {
-                        var last = leftResult.Last();
-                        last.IsSelected = true;
-                        LeftCurrentPage = last.Page;
+                        var nextLeft = LeftMenuItems.First();
+                        nextLeft.IsSelected = true;
+                        LeftCurrentPage = nextLeft.Page;
                     }
-                    LeftMenuItems = leftResult;
-                    RightMenuItems = rightResult;
+                    OnPropertyChanged(nameof(LeftMenuItems));
+                    OnPropertyChanged(nameof(RightMenuItems));
                 }
             });
-            
+
             #endregion
         }
+
+        public void ChangeVisibilityOfTabs()
+        {
+            // get total width of left and rigth side
+            // iterate collection both side and...
+             // calculte current width of tabs panel
+             // if over width, cast item to invisible type
+             
+        }
+
         public void OnPropertyChanged(string propertyName) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         public event PropertyChangedEventHandler PropertyChanged;
+        private void UpdateColumnWidths()
+        {
+            if (RightMenuItems.Count > 1)
+            {
+                LeftWidth = new GridLength(0.5, GridUnitType.Star);
+                CenterWidth = new GridLength(0.01, GridUnitType.Star);
+                RightWidth = new GridLength(0.5, GridUnitType.Star);
+            }
+            else
+            {
+                LeftWidth = new GridLength(1, GridUnitType.Star);
+                CenterWidth = new GridLength(0, GridUnitType.Star);
+                RightWidth = new GridLength(0, GridUnitType.Star);
+            }
 
+            OnPropertyChanged(nameof(LeftWidth));
+            OnPropertyChanged(nameof(CenterWidth));
+            OnPropertyChanged(nameof(RightWidth));
+        }
+        private void SelectAndBringToFront(MenuItem item, bool isLeft)
+        {
+            var collection = isLeft ? LeftMenuItems : RightMenuItems;
+            collection.Remove(item);
+            collection.Insert(0, item); // Перемещаем в начало, чтобы гарантированно влезла
+            selectMenuItem.Execute(item);
+            UpdateTabsVisibility(isLeft);
+        }
+
+        public void UpdateTabsVisibility(bool isLeft)
+        {
+            var items = isLeft ? LeftMenuItems : RightMenuItems;
+            var collapseItem = isLeft ? _leftCollapseItem : _rightCollapseItem;
+            double availableWidth = isLeft ? LeftItemSourceWidth : RightItemSourceWidth;
+
+            if (availableWidth <= 0 || collapseItem == null) return;
+
+            // Резервируем место под кнопку "Home" (слева ~60px) и саму кнопку "..." (~40px)
+            double reservedWidth = isLeft ? 100 : 40;
+            double maxTabsWidth = availableWidth - reservedWidth;
+
+            double currentUsedWidth = 0;
+            collapseItem.InvisibleMenuItems.Clear();
+
+            foreach (var item in items)
+            {
+                if (item is CollapseMenuItem) continue;
+
+                if (currentUsedWidth + item.PanelWidth <= maxTabsWidth)
+                {
+                    item.IsTabVisible = true;
+                    currentUsedWidth += item.PanelWidth;
+                }
+                else
+                {
+                    item.IsTabVisible = false;
+                    collapseItem.InvisibleMenuItems.Add(item);
+                }
+            }
+
+            // Показываем кнопку "...", только если есть хотя бы одна скрытая вкладка
+            collapseItem.IsTabVisible = collapseItem.InvisibleMenuItems.Count > 0;
+        }
     }
+
 }
