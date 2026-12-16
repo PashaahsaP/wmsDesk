@@ -19,6 +19,15 @@ namespace WmsDesk.Windows
     /// </summary>
     public partial class PickStockDialog : Window
     {
+        private string TranslateHeader(string key) => key.ToLowerInvariant() switch
+        {
+            "serialnumber" => "Серийный №",
+            "comment" => "Комментарий",
+            "condition" => "Состояние",
+            "color" => "Цвет",
+            "size" => "Размер",
+            _ => key
+        };
         private readonly string _catalogId;
         private readonly Client _client;
         private readonly string _ip;
@@ -58,10 +67,10 @@ namespace WmsDesk.Windows
                 stock.Amount -= alreadyTaken;
             }
 
-            // Оставляем только те остатки, где еще есть доступное количество > 0
             _stocks = new ObservableCollection<AvailableStockVm>(items.Where(x => x.Amount > 0));
             GridStocks.ItemsSource = _stocks;
 
+            // 1. Стандартные колонки (Партия и Срок годности)
             ColBatch.Visibility = _stocks.Any(x => !string.IsNullOrWhiteSpace(x.Batch))
                 ? Visibility.Visible
                 : Visibility.Collapsed;
@@ -69,8 +78,44 @@ namespace WmsDesk.Windows
             ColExpDate.Visibility = _stocks.Any(x => !string.IsNullOrWhiteSpace(x.ExpirationDate))
                 ? Visibility.Visible
                 : Visibility.Collapsed;
-        }
 
+            // 2. Динамические колонки для любых других свойств из ParsedOther
+            AddDynamicOtherColumns();
+        }
+        private void AddDynamicOtherColumns()
+        {
+            // Исключаем ключи, которые уже выведены в стандартных колонках
+            var ignoredKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "batch",
+        "expirationDate"
+    };
+
+            // Находим все уникальные непустые ключи в ParsedOther среди загруженных остатков
+            var dynamicKeys = _stocks
+                .Where(s => s.ParsedOther != null)
+                .SelectMany(s => s.ParsedOther)
+                .Where(kv => !ignoredKeys.Contains(kv.Key) && kv.Value != null && !string.IsNullOrWhiteSpace(kv.Value.ToString()))
+                .Select(kv => kv.Key)
+                .Distinct()
+                .ToList();
+
+            // Вставляем новые колонки перед колонкой "Доступно (шт.)" (индекс 3)
+            int insertIndex = GridStocks.Columns.IndexOf(ColExpDate) + 1;
+
+            foreach (var key in dynamicKeys)
+            {
+                var column = new DataGridTextColumn
+                {
+                    Header = TranslateHeader(key),
+                    Binding = new Binding($"ParsedOther[{key}]"),
+                    IsReadOnly = true,
+                    Width = new DataGridLength(110)
+                };
+
+                GridStocks.Columns.Insert(insertIndex++, column);
+            }
+        }
         private void BtnOk_Click(object sender, RoutedEventArgs e)
         {
             SelectedStocks = _stocks.Where(x => x.TakeCount > 0).ToList();

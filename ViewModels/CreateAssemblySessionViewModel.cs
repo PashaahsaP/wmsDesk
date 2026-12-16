@@ -40,7 +40,7 @@ namespace WmsDesk.ViewModels
         public string TE { get; set; }
         public string Batch { get; set; }        // Из goods.other (если есть)
         public string ExpirationDate { get; set; } // Из goods.other (если есть)
-
+        public Dictionary<string, object> ParsedOther { get; set; } = new();
         public int RequiredCount
         {
             get => _requiredCount;
@@ -66,7 +66,11 @@ namespace WmsDesk.ViewModels
             get => _isSelected;
             set { _isSelected = value; OnPropertyChanged(); }
         }
-
+        public string OtherSummary => ParsedOther == null || ParsedOther.Count == 0
+            ? string.Empty
+            : string.Join(", ", ParsedOther
+        .Where(kv => kv.Key != "batch" && kv.Key != "expirationDate" && kv.Value != null)
+        .Select(kv => $"{kv.Key}: {kv.Value}"));
         public event PropertyChangedEventHandler PropertyChanged;
         protected void OnPropertyChanged([CallerMemberName] string prop = null) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(prop));
@@ -96,6 +100,8 @@ namespace WmsDesk.ViewModels
                 OnPropertyChanged();
             }
         }
+        [JsonProperty("parsedOther")]
+        public Dictionary<string, object> ParsedOther { get; set; } = new();
 
         public event PropertyChangedEventHandler PropertyChanged;
         protected void OnPropertyChanged([CallerMemberName] string prop = null) =>
@@ -582,7 +588,8 @@ namespace WmsDesk.ViewModels
                             Batch = picked.Batch,
                             ExpirationDate = picked.ExpirationDate,
                             RequiredCount = picked.TakeCount,
-                            Status = LineStatus.Ready
+                            Status = LineStatus.Ready,
+                            ParsedOther = picked.ParsedOther
                         });
                     }
                 }

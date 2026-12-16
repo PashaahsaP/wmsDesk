@@ -157,11 +157,18 @@
                   Grid.ColumnSpan="2">
                
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="0.2*"/>
                     <RowDefinition Height="0.8*"/>
                     <RowDefinition Height="0.2*"/>
                 </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center">
+                    <!-- Переключатели колонок для ручного ввода -->
+                    <CheckBox Content="ТЕ" IsChecked="{Binding ShowManualTE, Mode=TwoWay}" VerticalAlignment="Center" Margin="15,0,5,0"/>
+                    <CheckBox Content="Партия" IsChecked="{Binding ShowManualBatch, Mode=TwoWay}" VerticalAlignment="Center" Margin="10,0,5,0"/>
+                    <CheckBox Content="Срок годности" IsChecked="{Binding ShowManualExpDate, Mode=TwoWay}" VerticalAlignment="Center" Margin="10,0,5,0"/>
+                </StackPanel>
                 <ScrollViewer 
-                    Grid.Row="0"
+                    Grid.Row="1"
                     Grid.ColumnSpan="2"
                     VerticalScrollBarVisibility="Auto"
                     x:Name="SWCreatingAssembly" 
@@ -203,10 +210,19 @@
                             Width="110"
                             Visibility="{Binding Data.HasBatches, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
 
-                            <DataGridTextColumn Header="Срок годности" 
-                            Binding="{Binding ExpirationDate, UpdateSourceTrigger=PropertyChanged}" 
-                            Width="110"
-                            Visibility="{Binding Data.HasExpirationDates, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
+                            <DataGridTemplateColumn Header="Срок годности" Width="125"
+                        Visibility="{Binding Data.HasExpirationDates, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding ExpirationDate}" VerticalAlignment="Center" Margin="5,0"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <DatePicker SelectedDate="{Binding ExpirationDateParsed, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
 
                             <!-- Базовые колонки количества, статуса и удаления -->
                             <DataGridTextColumn Header="Кол-во" Binding="{Binding Count, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
@@ -228,7 +244,7 @@
 
                 </ScrollViewer>
                 <StackPanel 
-                    Grid.Row="1" 
+                    Grid.Row="2" 
                     Orientation="Horizontal" 
                     HorizontalAlignment="Left" 
                     Margin="192,0,0,0">

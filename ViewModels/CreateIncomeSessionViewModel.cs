@@ -28,7 +28,10 @@ namespace WmsDesk.ViewModels
         private bool _hasBatches;
         private bool _hasExpirationDates;
         private bool _hasTE;
-
+        private bool _forceShowExtraColumns;
+        private bool _showManualTE;
+        private bool _showManualBatch;
+        private bool _showManualExpDate;
         private ObservableCollection<IncomeItemVm> _catalogItems = new();
         private ObservableCollection<Supplier> _suppliers = new();
         private ObservableCollection<IncomeLineVm> _items = new();
@@ -49,7 +52,16 @@ namespace WmsDesk.ViewModels
                 OnPropertyChanged(nameof(CatalogItems));
             }
         }
-
+        public bool ForceShowExtraColumns
+        {
+            get => _forceShowExtraColumns;
+            set
+            {
+                _forceShowExtraColumns = value;
+                OnPropertyChanged();
+                UpdateDynamicColumnsVisibility();
+            }
+        }
         public ObservableCollection<IncomeLineVm> Items
         {
             get => _items;
@@ -61,6 +73,7 @@ namespace WmsDesk.ViewModels
             get => _catalogItems;
             set { _catalogItems = value; OnPropertyChanged(); }
         }
+         
 
         public List<IncomeItemEntity> CatalogData { get; set; } = new();
 
@@ -145,9 +158,23 @@ namespace WmsDesk.ViewModels
             get => _hasTE;
             set { _hasTE = value; OnPropertyChanged(); }
         }
-
+        public bool ShowManualTE
+        {
+            get => _showManualTE;
+            set { _showManualTE = value; OnPropertyChanged(); UpdateDynamicColumnsVisibility(); }
+        }
+        public bool ShowManualBatch
+        {
+            get => _showManualBatch;
+            set { _showManualBatch = value; OnPropertyChanged(); UpdateDynamicColumnsVisibility(); }
+        }
+        public bool ShowManualExpDate
+        {
+            get => _showManualExpDate;
+            set { _showManualExpDate = value; OnPropertyChanged(); UpdateDynamicColumnsVisibility(); }
+        }
         public PageStates PageState => PageStates.CreateIncomeSessionPage;
-
+        public ICommand toggleExtraColumns { get; }
         public ICommand clearItems { get; }
         public ICommand createSession { get; }
         public ICommand loadFile { get; }
@@ -175,7 +202,7 @@ namespace WmsDesk.ViewModels
                     UpdateDynamicColumnsVisibility();
                 }
             });
-
+            toggleExtraColumns = new RelayCommand(o => ForceShowExtraColumns = !ForceShowExtraColumns);
             createSession = new RelayCommand(async o => await CommitSessionAsync());
             loadFile = new RelayCommand(async o => await LoadFileAsync());
             refreshCommand = new RelayCommand(async o => await RefreshCatalogAsync());
@@ -207,7 +234,12 @@ namespace WmsDesk.ViewModels
             var parsedBarcodes = JsonConvert.DeserializeObject<ObservableCollection<Barcode>>(barcodes) ?? new();
             Barcodes.AddRange(parsedBarcodes);
         }
-
+        private void UpdateDynamicColumnsVisibility()
+        {
+            HasBatches = ShowManualBatch || Items.Any(x => !string.IsNullOrWhiteSpace(x.Batch));
+            HasExpirationDates = ShowManualExpDate || Items.Any(x => !string.IsNullOrWhiteSpace(x.ExpirationDate));
+            HasTE = ShowManualTE || Items.Any(x => !string.IsNullOrWhiteSpace(x.TE));
+        }
         private async Task RefreshCatalogAsync()
         {
             var lastTime = CatalogData.Count > 0 ? CatalogData.Max(item => item.UpdatedAt) : 0;
@@ -276,7 +308,23 @@ namespace WmsDesk.ViewModels
         {
             if (catalogItem == null) return;
 
-            var existing = Items.FirstOrDefault(x => x.CatalogId == catalogItem.CatalogId && string.IsNullOrEmpty(x.TE) && !x.IsError);
+            // Если в catalog.other заданы настройки учёта — автоматически показываем колонки
+            if (!string.IsNullOrWhiteSpace(catalogItem.Other))
+            {
+                if (catalogItem.Other.Contains("batch", StringComparison.OrdinalIgnoreCase)) ShowManualBatch = true;
+                if (catalogItem.Other.Contains("expiration", StringComparison.OrdinalIgnoreCase)) ShowManualExpDate = true;
+                if (catalogItem.Other.Contains("te", StringComparison.OrdinalIgnoreCase)) ShowManualTE = true;
+            }
+
+            // Не схлопываем строки, если у существующей строки уже заполнены ТЕ, партия, срок годности или доп. поля
+            var existing = Items.FirstOrDefault(x =>
+                x.CatalogId == catalogItem.CatalogId &&
+                string.IsNullOrEmpty(x.TE) &&
+                string.IsNullOrEmpty(x.Batch) &&
+                string.IsNullOrEmpty(x.ExpirationDate) &&
+                (x.OtherFields == null || x.OtherFields.Count == 0) &&
+                !x.IsError);
+
             if (existing != null)
             {
                 existing.Count += 1;
@@ -293,6 +341,7 @@ namespace WmsDesk.ViewModels
                 });
             }
             UpdateDynamicColumnsVisibility();
+
         }
 
         // 3. Двойной клик по красной строке (ручная привязка ненайденного товара)
@@ -346,7 +395,8 @@ namespace WmsDesk.ViewModels
                     count = x.Count,
                     te = x.TE,
                     batch = x.Batch,
-                    expirationDate = x.ExpirationDate
+                    expirationDate = x.ExpirationDate,
+                    other = x.OtherFields // Dictionary<string, string> — попадёт напрямую в goods.other
                 }).ToList();
 
                 var result = await _client.CommitIncomeSessionAsync(SelectedSupplier.Id, SelectedCell.Id, payloadItems, _ip);
@@ -369,12 +419,7 @@ namespace WmsDesk.ViewModels
             }
         }
 
-        private void UpdateDynamicColumnsVisibility()
-        {
-            HasBatches = Items.Any(x => !string.IsNullOrWhiteSpace(x.Batch));
-            HasExpirationDates = Items.Any(x => !string.IsNullOrWhiteSpace(x.ExpirationDate));
-            HasTE = Items.Any(x => !string.IsNullOrWhiteSpace(x.TE));
-        }
+        
 
         public static async Task<CreateIncomeSessionViewModel> CreateAsync(Window window)
         {
@@ -398,3 +443,19 @@ namespace WmsDesk.ViewModels
     }
 }
 
+/*
+ * Это если добавилось новое поле серийный номер к примеру в свойство other
+Шаг	Слой / Файл	Что нужно сделать
+1. Парсер файлов	FileReader.cs (или диалог маппинга колонок CreateSessionByExcelFile)	Сам FileReader читает все колонки автоматически. Новое поле нужно добавить только в маппинг колонок в CreateSessionByExcelFileViewModel (чтобы пользователь мог сопоставить колонку из Excel/PDF с новым полем) и в модель результата innerDialog.Result.
+2. Модель строки (WPF)	IncomeLineVm.cs	Добавить новое свойство (например, public string SerialNumber { get; set; }) с вызовом OnPropertyChanged(), если поле редактируется в интерфейсе.
+3. ViewModel страницы (WPF)	CreateIncomeSessionViewModel.cs	1. Добавить флаг видимости колонки: HasSerialNumbers и переключатель ShowManualSerialNumber.
+2. Обновить условие в UpdateDynamicColumnsVisibility().
+3. Добавить проверку на пустоту в OnCatalogItemClicked() (чтобы строки с разными значениями нового поля не объединялись).
+4. Передать новое поле в запросах LoadFileAsync() (для /preview) и CommitSessionAsync() (для /commit).
+4. Разметка интерфейса (WPF)	CreateIncomeSessionPage.xaml	1. Добавить колонку <DataGridTextColumn Header="..." Binding="{Binding SerialNumber, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding Data.HasSerialNumbers, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>.
+2. Добавить <CheckBox Content="..." IsChecked="{Binding ShowManualSerialNumber}"/> для ручного включения колонки.
+5. API предпросмотра (Node.js)	server.js -> POST /income_session/preview	Пробросить поле из входного line в каждый возвращаемый объект previewResult (во все 4 ветки return: NotFoundInCatalog, InvalidTE, TeAlreadyInUse, Ready), чтобы оно не затёрлось после валидации.
+6. API сохранения (Node.js)	server.js -> POST /income_session/commit	Добавить сохранение нового поля в объект otherObj перед вставкой в таблицу goods.
+7. Чтение остатков (Node.js)	server.js -> getAvailableGoods() (опционально)	Если новое поле понадобится при сборке/инвентаризации — достать его из parsedOther (например, `serialNumber: parsedOther.serialNumber
+
+ */

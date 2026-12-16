@@ -46,13 +46,22 @@ namespace WmsDesk.Classes
             get => _batch;
             set { _batch = value; OnPropertyChanged(); }
         }
-
+        public DateTime? ExpirationDateParsed
+        {
+            get => DateTime.TryParse(ExpirationDate, out var dt) ? dt : null;
+            set
+            {
+                ExpirationDate = value?.ToString("yyyy-MM-dd") ?? string.Empty;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(ExpirationDate));
+            }
+        }
         public string ExpirationDate
         {
             get => _expirationDate;
             set { _expirationDate = value; OnPropertyChanged(); }
         }
-
+        public Dictionary<string, object> OtherFields { get; set; } = new();
         public IncomeLineStatus Status
         {
             get => _status;
