@@ -161,49 +161,13 @@ namespace WmsDesk
         /// <param name="e"></param>
         private void Button_MouseDown(object sender, MouseButtonEventArgs e)
         {
+            // Закрываем только по средней кнопке мыши
+            if (e.ChangedButton != MouseButton.Middle) return;
+
             var item = (sender as Button)?.CommandParameter as WmsDesk.MenuItem;
-            if (item == null)
-                return;
-            if (item != null)
-            {
-                if (item.IsSelected == true)
-                {
-                    vm.LeftMenuItems.Remove(item);
-                    if (vm.LeftMenuItems.Count != 0)
-                    {
-                        vm.LeftMenuItems[vm.LeftMenuItems.Count - 1].IsSelected = true;
-                        vm.LeftCurrentPage = vm.LeftMenuItems[vm.LeftMenuItems.Count - 1].Page;
-                    }
-                    else
-                    {
-                        vm.LeftCurrentPage = null;
-                    }
-                }
-                //vm.LeftMenuItems.Remove(item);
-            }
-            if (item != null)
-            {
-                if (item.IsSelected == true)
-                {
-                    vm.RightMenuItems.Remove(item);
-                    if (vm.RightMenuItems.Count != 0)
-                    {
-                        vm.RightMenuItems[vm.RightMenuItems.Count - 1].IsSelected = true;
-                        vm.RightCurrentPage = vm.RightMenuItems[vm.RightMenuItems.Count - 1].Page;
-                    }
-                    else
-                    {
-                        vm.RightCurrentPage = null;
-                    }
-                }
-                var temp = new ObservableCollection<WmsDesk.MenuItem>();
-                foreach (var item1 in vm.RightMenuItems)
-                {
-                    temp.Add(item1);
-                }
-                vm.RightMenuItems = temp;
-                //vm.LeftMenuItems.Remove(item);
-            }
+            if (item == null || item is CollapseMenuItem) return;
+
+            vm.closeMenuItem.Execute(item);
         }
         private void CollectionViewSource_Filter(object sender, FilterEventArgs e)
         {
@@ -214,19 +178,14 @@ namespace WmsDesk
         {
             if (e.Key == Key.Escape)
             {
-                var menuItem = vm.LeftMenuItems.First(item => item.IsSelected == true);
-                vm.LeftMenuItems.Remove(menuItem);
-                if (vm.LeftMenuItems.Count != 0)
-                {
-                    vm.LeftMenuItems[vm.LeftMenuItems.Count - 1].IsSelected = true;
-                    vm.LeftCurrentPage = vm.LeftMenuItems[vm.LeftMenuItems.Count - 1].Page;
-                }
-                else
-                {
-                    vm.LeftCurrentPage = null;
+                // Ищем только среди обычных вкладок, игнорируя CollapseMenuItem
+                var menuItem = vm.LeftMenuItems
+                    .FirstOrDefault(item => !(item is CollapseMenuItem) && item.IsSelected);
 
+                if (menuItem != null)
+                {
+                    vm.closeMenuItem.Execute(menuItem);
                 }
-
             }
         }
 

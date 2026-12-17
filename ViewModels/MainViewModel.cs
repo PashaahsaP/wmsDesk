@@ -47,7 +47,7 @@ namespace WmsDesk
     {
         private bool _isSelected;
         private bool _isLeftSidePanel = true;
-        private double _panelWidth = 40;
+        private double _panelWidth = 50;
         private Page _page;
         private bool _isTabVisible = true;
         public string Title { get; set; }
@@ -147,9 +147,7 @@ namespace WmsDesk
         }
 
         
-        public void OnPropertyChanged(string propertyName) =>
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        public event PropertyChangedEventHandler PropertyChanged;
+         
 
     }
     public class MainViewModel : INotifyPropertyChanged
@@ -235,8 +233,8 @@ namespace WmsDesk
 
         #endregion
         #region Display Window
-        private GridLength _leftPanelWidth = new GridLength(0.5, GridUnitType.Star);
-        private GridLength _rightPanelWidth = new GridLength(0.5, GridUnitType.Star);
+        private GridLength _leftPanelWidth = new GridLength(1, GridUnitType.Star);
+        private GridLength _rightPanelWidth = new GridLength(0, GridUnitType.Star);
         public GridLength LeftPanelWidth
         {
             get => _leftPanelWidth;
@@ -405,8 +403,8 @@ namespace WmsDesk
         #endregion
         public MainViewModel(Window window)
         {
-            _leftCollapseItem = new CollapseMenuItem(item => SelectAndBringToFront(item, true)) { Title = "" };
-            _rightCollapseItem = new CollapseMenuItem(item => SelectAndBringToFront(item, false)) { Title = "" };
+            _leftCollapseItem = new CollapseMenuItem(item => SelectAndBringToFront(item, true)) { Title = " " };
+            _rightCollapseItem = new CollapseMenuItem(item => SelectAndBringToFront(item, false)) { Title = " " };
 
             LeftMenuItems.Add(_leftCollapseItem);
             RightMenuItems.Add(_rightCollapseItem);
@@ -479,104 +477,83 @@ namespace WmsDesk
             });
             closeMenuItem = new RelayCommand(o =>
             {
-                var item = o as MenuItem;
-                if (item == null)
-                    return;
-                if (LeftMenuItems.Contains(item))
+                if (o is not MenuItem item || item is CollapseMenuItem) return;
+
+                bool isLeft = LeftMenuItems.Contains(item);
+                var collection = isLeft ? LeftMenuItems : RightMenuItems;
+
+                bool wasSelected = item.IsSelected;
+                collection.Remove(item);
+
+                if (wasSelected)
                 {
-                    if (item.IsSelected == true)
+                    // Берем последнюю реальную вкладку (не CollapseMenuItem)
+                    var nextItem = collection.LastOrDefault(x => !(x is CollapseMenuItem));
+                    if (nextItem != null)
                     {
-                        LeftMenuItems.Remove(item);
-                        if (LeftMenuItems.Count != 0)
-                        {
-                            LeftMenuItems[LeftMenuItems.Count - 1].IsSelected = true;
-                            LeftCurrentPage = LeftMenuItems[LeftMenuItems.Count - 1].Page;
-                        }
-                        else
-                        {
-                            LeftCurrentPage = null;
-                        }
+                        nextItem.IsSelected = true;
+                        if (isLeft) LeftCurrentPage = nextItem.Page;
+                        else RightCurrentPage = nextItem.Page;
                     }
-                    //LeftMenuItems.Remove(item);
-                }
-                else
-                {
-                    if (item.IsSelected == true)
+                    else
                     {
-                        RightMenuItems.Remove(item);
-                        if (RightMenuItems.Count != 0)
-                        {
-                            RightMenuItems[RightMenuItems.Count - 1].IsSelected = true;
-                            RightCurrentPage = RightMenuItems[RightMenuItems.Count - 1].Page;
-                        }
-                        else
-                        {
-                            RightCurrentPage = null;
-                        }
+                        if (isLeft) LeftCurrentPage = null;
+                        else RightCurrentPage = null;
                     }
-                    var temp = new ObservableCollection<MenuItem>();
-                    foreach (var item1 in RightMenuItems)
-                    {
-                        temp.Add(item1);
-                    }
-                    RightMenuItems = temp;
-                    //RightMenuItems.Remove(item);
                 }
             });
             moveToLeft = new RelayCommand(o =>
             {
-                if (RightMenuItems.Count > 1)
+                var selectedItem = RightMenuItems.FirstOrDefault(x => !(x is CollapseMenuItem) && x.IsSelected);
+                if (selectedItem == null) return;
+
+                foreach (var item in LeftMenuItems)
+                    item.IsSelected = false;
+
+                selectedItem.IsLeftSidePanel = true;
+                selectedItem.IsSelected = true; // <-- ЭТОГО НЕ ХВАТАЛО
+
+                RightMenuItems.Remove(selectedItem);
+                LeftMenuItems.Insert(0, selectedItem);
+                LeftCurrentPage = selectedItem.Page;
+
+                // Выбираем следующую реальную вкладку справа
+                var nextRight = RightMenuItems.FirstOrDefault(x => !(x is CollapseMenuItem));
+                if (nextRight != null)
                 {
-                    var selectedItem = RightMenuItems.FirstOrDefault(x => x.IsSelected);
-                    if (selectedItem == null) return;
-
-                    LeftCurrentPage = null;
+                    nextRight.IsSelected = true;
+                    RightCurrentPage = nextRight.Page;
+                }
+                else
+                {
                     RightCurrentPage = null;
-
-                    foreach (var item in LeftMenuItems)
-                        item.IsSelected = false;
-
-                    selectedItem.IsLeftSidePanel = true;
-                    RightMenuItems.Remove(selectedItem);
-                    LeftMenuItems.Insert(0, selectedItem);
-                    LeftCurrentPage = selectedItem.Page;
-
-                    if (RightMenuItems.Count > 1)
-                    {
-                        var nextRight = RightMenuItems.First();
-                        nextRight.IsSelected = true;
-                        RightCurrentPage = nextRight.Page;
-                    }
-                    OnPropertyChanged(nameof(LeftMenuItems));
-                    OnPropertyChanged(nameof(RightMenuItems));
                 }
             });
             moveToRight = new RelayCommand(o =>
             {
-                if (LeftMenuItems.Count > 1)
+                var selectedItem = LeftMenuItems.FirstOrDefault(x => !(x is CollapseMenuItem) && x.IsSelected);
+                if (selectedItem == null) return;
+
+                foreach (var item in RightMenuItems)
+                    item.IsSelected = false;
+
+                selectedItem.IsLeftSidePanel = false;
+                selectedItem.IsSelected = true; // <-- ЭТОГО НЕ ХВАТАЛО
+
+                LeftMenuItems.Remove(selectedItem);
+                RightMenuItems.Insert(0, selectedItem);
+                RightCurrentPage = selectedItem.Page;
+
+                // Выбираем следующую реальную вкладку слева
+                var nextLeft = LeftMenuItems.FirstOrDefault(x => !(x is CollapseMenuItem));
+                if (nextLeft != null)
                 {
-                    var selectedItem = LeftMenuItems.FirstOrDefault(x => x.IsSelected);
-                    if (selectedItem == null) return;
-
+                    nextLeft.IsSelected = true;
+                    LeftCurrentPage = nextLeft.Page;
+                }
+                else
+                {
                     LeftCurrentPage = null;
-                    RightCurrentPage = null;
-
-                    foreach (var item in RightMenuItems)
-                        item.IsSelected = false;
-
-                    selectedItem.IsLeftSidePanel = false;
-                    LeftMenuItems.Remove(selectedItem);
-                    RightMenuItems.Insert(0, selectedItem);
-                    RightCurrentPage = selectedItem.Page;
-
-                    if (LeftMenuItems.Count > 1)
-                    {
-                        var nextLeft = LeftMenuItems.First();
-                        nextLeft.IsSelected = true;
-                        LeftCurrentPage = nextLeft.Page;
-                    }
-                    OnPropertyChanged(nameof(LeftMenuItems));
-                    OnPropertyChanged(nameof(RightMenuItems));
                 }
             });
 
@@ -622,40 +599,54 @@ namespace WmsDesk
             selectMenuItem.Execute(item);
             UpdateTabsVisibility(isLeft);
         }
-
+        private bool _isUpdatingTabs = false;
         public void UpdateTabsVisibility(bool isLeft)
         {
-            var items = isLeft ? LeftMenuItems : RightMenuItems;
-            var collapseItem = isLeft ? _leftCollapseItem : _rightCollapseItem;
-            double availableWidth = isLeft ? LeftItemSourceWidth : RightItemSourceWidth;
+            if (_isUpdatingTabs) return;
+            _isUpdatingTabs = true;
 
-            if (availableWidth <= 0 || collapseItem == null) return;
-
-            // Резервируем место под кнопку "Home" (слева ~60px) и саму кнопку "..." (~40px)
-            double reservedWidth = isLeft ? 100 : 40;
-            double maxTabsWidth = availableWidth - reservedWidth;
-
-            double currentUsedWidth = 0;
-            collapseItem.InvisibleMenuItems.Clear();
-
-            foreach (var item in items)
+            try
             {
-                if (item is CollapseMenuItem) continue;
+                var items = isLeft ? LeftMenuItems : RightMenuItems;
+                var collapseItem = isLeft ? _leftCollapseItem : _rightCollapseItem;
+                double availableWidth = isLeft ? LeftItemSourceWidth : RightItemSourceWidth;
 
-                if (currentUsedWidth + item.PanelWidth <= maxTabsWidth)
+                if (availableWidth <= 0 || collapseItem == null) return;
+
+                double reservedWidth = isLeft ? 110 : 50;
+                double maxTabsWidth = availableWidth - reservedWidth;
+
+                double currentUsedWidth = 0;
+                collapseItem.InvisibleMenuItems.Clear();
+
+                foreach (var item in items)
                 {
-                    item.IsTabVisible = true;
-                    currentUsedWidth += item.PanelWidth;
+                    if (item is CollapseMenuItem) continue;
+
+                    if (currentUsedWidth + item.PanelWidth <= maxTabsWidth)
+                    {
+                        item.IsTabVisible = true;
+                        currentUsedWidth += item.PanelWidth;
+                    }
+                    else
+                    {
+                        item.IsTabVisible = false;
+                        collapseItem.InvisibleMenuItems.Add(item);
+                    }
                 }
-                else
+
+                collapseItem.IsTabVisible = collapseItem.InvisibleMenuItems.Count > 0;
+
+                int collapseIndex = items.IndexOf(collapseItem);
+                if (collapseIndex != -1 && collapseIndex != items.Count - 1)
                 {
-                    item.IsTabVisible = false;
-                    collapseItem.InvisibleMenuItems.Add(item);
+                    items.Move(collapseIndex, items.Count - 1);
                 }
             }
-
-            // Показываем кнопку "...", только если есть хотя бы одна скрытая вкладка
-            collapseItem.IsTabVisible = collapseItem.InvisibleMenuItems.Count > 0;
+            finally
+            {
+                _isUpdatingTabs = false;
+            }
         }
     }
 

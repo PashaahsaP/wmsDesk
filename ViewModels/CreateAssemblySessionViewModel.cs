@@ -562,7 +562,15 @@ namespace WmsDesk.ViewModels
         {
             if (catalogItem == null) return;
 
-            var dialog = new PickStockDialog(catalogItem.CatalogId, catalogItem.Name, neededCount: 0, Items, _client, _ip);
+            var dialog = new PickStockDialog(
+                catalogItem.CatalogId, 
+                catalogItem.Name, 
+                neededCount: 0, 
+                Items,
+                AllCells,
+                ParsedCellTypes,
+                _client, 
+                _ip);
 
             if (dialog.ShowDialog() == true)
             {
@@ -620,7 +628,16 @@ namespace WmsDesk.ViewModels
             }
 
             // Открываем PickStockDialog, показывая сколько штук нужно добрать
-            var dialog = new PickStockDialog(line.CatalogId, line.Name, line.RequiredCount, Items, _client, _ip);
+            var dialog = new PickStockDialog(
+                line.CatalogId, 
+                line.Name, 
+                line.RequiredCount, 
+                Items,
+                AllCells,
+                ParsedCellTypes,
+                _client,
+                _ip
+                );
             if (dialog.ShowDialog() == true)
             {
                 Items.Remove(line); // Убираем красную строку

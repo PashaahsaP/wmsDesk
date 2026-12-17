@@ -108,49 +108,47 @@
                     <ColumnDefinition Width="{Binding LeftPanelWidth, Mode=TwoWay, FallbackValue=0.5*}" />
                     <ColumnDefinition Width="{Binding RightPanelWidth, Mode=TwoWay, FallbackValue=0.5*}"/>
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0"  x:Name="containerMenuItem"
-                        Orientation="Horizontal" 
-                        Height="{Binding MenuTitleHeight}" 
-                        Background="{StaticResource TitleColorBrush}"
-                       >
-                    <Button 
-                        AutomationProperties.AutomationId="HomeBtn"
-                        Style="{StaticResource TitleMenuItem}"
-                        Command="{Binding callHomeWindow}"
-                        Content="Home"
-                     />
-                    <ItemsControl  ItemsSource="{Binding LeftMenuItems}">
+                <Grid Grid.Column="0" x:Name="containerMenuItem"
+      SizeChanged="ItemsControl_SizeChanged_left"
+      Height="{Binding MenuTitleHeight}" 
+      Background="{StaticResource TitleColorBrush}"
+      ClipToBounds="True">
+                    <StackPanel Orientation="Horizontal">
+                        <Button AutomationProperties.AutomationId="HomeBtn"
+                Style="{StaticResource TitleMenuItem}"
+                Command="{Binding callHomeWindow}"
+                Content="Home"/>
+                        <ItemsControl ItemsSource="{Binding LeftMenuItems}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+
+                            <ItemsControl.InputBindings>
+                            <MouseBinding CommandParameter="{Binding}" Command="{Binding closeMenuItem}" MouseAction="MiddleClick"/>
+                        </ItemsControl.InputBindings>
+                        </ItemsControl>
+                    </StackPanel>
+                </Grid>
+
+                <Grid Grid.Column="1" x:Name="rightContainerMenuItem"
+      SizeChanged="ItemsControl_SizeChanged_right"
+      Height="{Binding MenuTitleHeight}" 
+      Background="{StaticResource TitleColorBrush}"
+      ClipToBounds="True">
+                    <ItemsControl ItemsSource="{Binding RightMenuItems}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Orientation="Horizontal"/>
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
-                        
                         <ItemsControl.InputBindings>
                             <MouseBinding CommandParameter="{Binding}" Command="{Binding closeMenuItem}" MouseAction="MiddleClick"/>
                         </ItemsControl.InputBindings>
                     </ItemsControl>
 
-                </StackPanel>
-
-                <StackPanel Grid.Column="2"  x:Name="rightContainerMenuItem"
-                            Orientation="Horizontal" 
-                            Height="{Binding MenuTitleHeight}" 
-                            Background="{StaticResource TitleColorBrush}"
-                           >
-                    <ItemsControl  ItemsSource="{Binding RightMenuItems}"
-                                   >
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.InputBindings>
-                            <MouseBinding CommandParameter="{Binding}" Command="{Binding closeMenuItem}" MouseAction="MiddleClick"/>
-                        </ItemsControl.InputBindings>
-                    </ItemsControl>
-
-                </StackPanel>
+                </Grid>
             </Grid>
         </Border>
         <Grid
@@ -164,7 +162,6 @@
             </Grid.ColumnDefinitions>
             <Frame
                 
-                SizeChanged="ItemsControl_SizeChanged_left"
                 Grid.Column="0"
                 x:Name="PagesFrame" 
                 NavigationUIVisibility="Hidden" 
@@ -181,7 +178,6 @@
                   Background="{StaticResource TitleColorBrush}"
                   ResizeBehavior="PreviousAndNext"/>
             <Frame 
-                SizeChanged="ItemsControl_SizeChanged_right"
                 Grid.Column="2"
                 x:Name="PagesFrameRight" 
                 NavigationUIVisibility="Hidden" 

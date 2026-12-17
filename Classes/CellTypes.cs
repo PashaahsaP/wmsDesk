@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace WmsDesk.Classes
 {
-    internal class CellTypes
+    public class CellTypes
     {
         public string Id {  get; set; }
         public string Type { get; set; }

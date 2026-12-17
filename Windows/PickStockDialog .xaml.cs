@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using WmsDesk.Classes;
 using WmsDesk.ViewModels;
 
 namespace WmsDesk.Windows
@@ -28,6 +29,9 @@ namespace WmsDesk.Windows
             "size" => "Размер",
             _ => key
         };
+        // Словари для быстрого поиска иерархии без лишних запросов к БД
+        private readonly Dictionary<string, Cell> _cellsById;
+        private readonly Dictionary<string, CellTypes> _cellTypesById;
         private readonly string _catalogId;
         private readonly Client _client;
         private readonly string _ip;
@@ -35,13 +39,30 @@ namespace WmsDesk.Windows
 
         public List<AvailableStockVm> SelectedStocks { get; private set; } = new List<AvailableStockVm>();
         private readonly IEnumerable<AssemblyLineVm> _existingLines;
-        public PickStockDialog(string catalogId, string productName, int neededCount, IEnumerable<AssemblyLineVm> existingLines, Client client, string ip)
+        public PickStockDialog(
+            string catalogId, 
+            string productName, 
+            int neededCount, 
+            IEnumerable<AssemblyLineVm> existingLines,
+            IEnumerable<Cell> allCells,
+            IEnumerable<CellTypes> cellTypes,
+            Client client, 
+            string ip)
         {
             InitializeComponent();
             _catalogId = catalogId;
             _existingLines = existingLines ?? Enumerable.Empty<AssemblyLineVm>();
             _client = client;
             _ip = ip;
+
+
+            _cellsById = (allCells ?? Enumerable.Empty<Cell>())
+               .Where(c => !string.IsNullOrEmpty(c.Id))
+               .ToDictionary(c => c.Id, c => c);
+
+            _cellTypesById = (cellTypes ?? Enumerable.Empty<CellTypes>())
+                .Where(ct => !string.IsNullOrEmpty(ct.Id))
+                .ToDictionary(ct => ct.Id, ct => ct);
 
             TxtProductName.Text = productName;
             if (neededCount > 0)
@@ -65,6 +86,10 @@ namespace WmsDesk.Windows
                     .Sum(x => x.RequiredCount);
 
                 stock.Amount -= alreadyTaken;
+                if (!string.IsNullOrEmpty(stock.CellId))
+                {
+                    stock.CellName = BuildAddressChain(stock.CellId, stock.CellName);
+                }
             }
 
             _stocks = new ObservableCollection<AvailableStockVm>(items.Where(x => x.Amount > 0));
@@ -115,6 +140,62 @@ namespace WmsDesk.Windows
 
                 GridStocks.Columns.Insert(insertIndex++, column);
             }
+        }
+        private bool IsPickerOrTe(string cellType) =>
+    string.Equals(cellType, "picker", StringComparison.OrdinalIgnoreCase) ||
+    string.Equals(cellType, "te", StringComparison.OrdinalIgnoreCase);
+        private bool IsAssemblyCell(Cell cell)
+        {
+            if (string.IsNullOrEmpty(cell.TypeCellId))
+                return false;
+
+            if (_cellTypesById.TryGetValue(cell.TypeCellId, out var cellType))
+            {
+                // УКАЖИТЕ ЗДЕСЬ ВАШ ТИП ЯЧЕЙКИ СБОРКИ из таблицы cell_types (колонка type)
+                return string.Equals(cellType.Type, "assembly", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(cellType.Type, "Сборка", StringComparison.OrdinalIgnoreCase);
+            }
+
+            return false;
+        }
+        private string GetCellTypeName(Cell cell)
+        {
+            if (!string.IsNullOrEmpty(cell.TypeCellId) && _cellTypesById.TryGetValue(cell.TypeCellId, out var ct))
+                return ct.Type;
+
+            return string.Empty;
+        }
+        private string BuildAddressChain(string startCellId, string fallbackName)
+        {
+            if (!_cellsById.TryGetValue(startCellId, out var current))
+                return fallbackName;
+
+            var chain = new List<string>();
+            var visited = new HashSet<string>();
+
+            while (current != null && visited.Add(current.Id))
+            {
+                var cellType = GetCellTypeName(current);
+
+                // Если это уже не ТЕ и не ячейка сборки (например, склад/зона выше) — прерываемся
+                if (chain.Count > 0 && !IsPickerOrTe(cellType))
+                    break;
+
+                chain.Add(current.Name);
+
+                // Дошли до ячейки сборки (picker) — дальше вверх не идем
+                if (string.Equals(cellType, "picker", StringComparison.OrdinalIgnoreCase))
+                    break;
+
+                // Если у ТЕ (или ячейки) нет родителя — останавливаемся, вернется только цепочка до этого места
+                if (string.IsNullOrEmpty(current.ParentCellId))
+                    break;
+
+                _cellsById.TryGetValue(current.ParentCellId, out current);
+            }
+
+            chain.Reverse();
+            return string.Join(" -> ", chain);
         }
         private void BtnOk_Click(object sender, RoutedEventArgs e)
         {
