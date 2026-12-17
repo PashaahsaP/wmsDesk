@@ -508,7 +508,7 @@ namespace WmsDesk
             {
             }
 
-            return str[0].id;
+            return str?.FirstOrDefault()?.id;
         }
         internal async Task<string> UpdateAtomyGoodsAsync(AtomyGoodsItem item, string ip)
         {
@@ -669,7 +669,7 @@ namespace WmsDesk
             {
             }
 
-            return str[0].id;
+            return str?.FirstOrDefault()?.id;
         }
         internal async Task<string> GetCellsIncomeSession(string ip)
         {

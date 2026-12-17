@@ -123,6 +123,7 @@ namespace WmsDesk
         public string name { get; set; }
         public int supplierId { get; set; }
         public string sku { get; set; }
+        public string other { get; set; }
 
     }
     public partial class MainWindow : Window

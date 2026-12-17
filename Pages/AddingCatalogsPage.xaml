@@ -9,404 +9,7 @@
       Loaded="Page_Loaded"
       Title="AddingCatalogsPage"
       >
-    <Page.Resources>
-        <DataTemplate DataType="{x:Type local:WithDate}">
-            <Grid  Grid.Column="0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="1.2*"/>
-                </Grid.ColumnDefinitions>
-
-                <StackPanel
-            Grid.Column="0" >
-
-                    <Grid Margin="5">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="0.4*"/>
-                            <ColumnDefinition/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Margin="5">Имя</TextBlock>
-                        <TextBox 
-                            Grid.Column="1" 
-                            x:Name="TbText"  
-                            Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
-                            AutomationProperties.AutomationId="TextBoxName"
-                                 ></TextBox>
-                    </Grid>
-                    <Grid Margin="5">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="0.4*"/>
-                            <ColumnDefinition/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Margin="5">Артикул</TextBlock>
-                        <TextBox Grid.Column="1" 
-                         x:Name="tbSku"
-                                 AutomationProperties.AutomationId="TextBoxSku"
-                         Text="{Binding Sku, UpdateSourceTrigger=PropertyChanged}"></TextBox>
-                    </Grid>
-
-                    <Grid  Margin="5" >
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="0.3*"/>
-                            <ColumnDefinition/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Margin="5"> ШК</TextBlock>
-                        <TextBox 
-                            Grid.Column="1"
-                            x:Name="tbBarcode"
-                            Text="{Binding DataContext.TbBarcode, RelativeSource={RelativeSource AncestorType=ContentControl} }"
-                            AutomationProperties.AutomationId="TextBoxBarcode"
-                            ></TextBox>
-                    </Grid>
-                    <Button 
-                x:Name="btnCatalogBorkAdd" 
-                Height="30" 
-                Width="120"
-                Margin="5"                
-                Command="{Binding DataContext.addBarcode, RelativeSource={RelativeSource AncestorType=ContentControl} }"
-                        AutomationProperties.AutomationId="AddBarcodeBtn"
-                        >Добавить шк</Button>
-                    <Button 
-                x:Name="btnCatalogBoAdd" 
-                Height="30" 
-                Width="120"
-                Margin="5"
-                Command="{Binding DataContext.clearFields, RelativeSource={RelativeSource AncestorType=ContentControl} }">Очистить</Button>
-                    <Button x:Name="btnCatalogBorkAd" 
-                Height="30" 
-                Width="120"
-                Margin="5"
-                 IsEnabled="{Binding DataContext.IsEnabledSave, RelativeSource={RelativeSource AncestorType=ContentControl} }"
-                Command="{Binding DataContext.updateEntity, RelativeSource={RelativeSource AncestorType=ContentControl} }">Сохранить</Button>
-                    <Button 
-                Height="30" 
-                Width="120"
-                Margin="5"
-                IsEnabled="{Binding DataContext.IsEnabledAppend, RelativeSource={RelativeSource AncestorType=ContentControl} }"
-                Command="{Binding DataContext.addEntity, RelativeSource={RelativeSource AncestorType=ContentControl} }"
-                        AutomationProperties.AutomationId="AddCatalogBtn"
-                        
-                        >Добавить</Button>
-                    <TextBlock 
-                       Text="{Binding DataContext.TblockError, 
-                        UpdateSourceTrigger=PropertyChanged, 
-                        Mode=TwoWay,
-                        RelativeSource={RelativeSource AncestorType=ContentControl}}"
-                    ></TextBlock>   
-                </StackPanel>
-
-                <ItemsControl
-            
-            Grid.Column="1"
-            ItemsSource="{Binding DataContext.SelectedBarcodes, RelativeSource={RelativeSource AncestorType=ContentControl} }"
-            HorizontalContentAlignment="Stretch">
-
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Vertical"/>
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border 
-                Background="#2596be"
-                CornerRadius="5"
-                Padding="3"
-                Margin="5">
-                                <Grid 
-                VerticalAlignment="Center">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="0.8*"/>
-                                        <ColumnDefinition Width="0.2*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock 
-                    Grid.Column="0"
-                    Foreground="White"
-                    FontFamily="Cascadia Mono"
-                    Padding="2"
-                    Margin="0"
-                    Text="{Binding Name}"
-                    ></TextBlock>
-                                    <Button 
-                    Background="Transparent" 
-                    Grid.Column="1"
-                    Foreground="White"
-                    Padding="0"
-                    Margin="0"
-                    Command="{Binding DataContext.removeBarcode, 
-      RelativeSource={RelativeSource AncestorType={x:Type ContentControl}}}"
-                    CommandParameter="{Binding}"
-                    >X</Button>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </Grid>
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type local:WithBatch}">
-            <Grid  Grid.Column="0">
-                <Grid.ColumnDefinitions>
-
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="1.2*"/>
-                </Grid.ColumnDefinitions>
-
-                <StackPanel
-      Grid.Column="0" >
-
-                    <Grid Margin="5">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="0.4*"/>
-                            <ColumnDefinition/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Margin="5">Имя</TextBlock>
-                        <TextBox Grid.Column="1" 
-                   x:Name="TbText"  
-                   Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"></TextBox>
-                    </Grid>
-                    <Grid Margin="5">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="0.4*"/>
-                            <ColumnDefinition/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Margin="5">Артикул</TextBlock>
-                        <TextBox Grid.Column="1" 
-                   x:Name="tbSku"  
-                   Text="{Binding Sku, UpdateSourceTrigger=PropertyChanged}"></TextBox>
-                    </Grid>
-
-                    <Grid  Margin="5" >
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="0.3*"/>
-                            <ColumnDefinition/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Margin="5"> ШК</TextBlock>
-                        <TextBox Grid.Column="1" x:Name="tbBarcode"  Text="{Binding DataContext.TbBarcode, RelativeSource={RelativeSource AncestorType=ContentControl} }"></TextBox>
-                    </Grid>
-                    <Grid  Margin="5" >
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="0.3*"/>
-                            <ColumnDefinition/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Margin="5"> Партия</TextBlock>
-                        <ComboBox 
-                            Grid.Column="1" 
-                            x:Name="cmLot"
-                            ItemsSource="{Binding VisibleBatches}"
-                            IsEditable="True"
-                            IsTextSearchEnabled="False"
-                            Text="{Binding SearchLine}"
-                            ></ComboBox>
-                    </Grid>
-                    <Button 
-                        Height="30" 
-                        Width="120"
-                        Margin="5"                
-                        Command="{Binding DataContext.addLot, RelativeSource={RelativeSource AncestorType=ContentControl} }">Добавить партию</Button>
-                    <Button 
-                        x:Name="btnCatalogBorkAdd" 
-                        Height="30" 
-                        Width="120"
-                        Margin="5"                
-                        Command="{Binding DataContext.addBarcode, RelativeSource={RelativeSource AncestorType=ContentControl} }">Добавить шк</Button>
-                    <Button 
-          x:Name="btnCatalogBoAdd" 
-          Height="30" 
-          Width="120"
-          Margin="5"
-          Command="{Binding DataContext.clearFields, RelativeSource={RelativeSource AncestorType=ContentControl} }">Очистить</Button>
-                    <Button x:Name="btnCatalogBorkAd" 
-          Height="30" 
-          Width="120"
-          Margin="5"
-           IsEnabled="{Binding DataContext.IsEnabledSave, RelativeSource={RelativeSource AncestorType=ContentControl} }"
-          Command="{Binding DataContext.updateEntity, RelativeSource={RelativeSource AncestorType=ContentControl} }">Сохранить</Button>
-                    <Button 
-          Height="30" 
-          Width="120"
-          Margin="5"
-          IsEnabled="{Binding DataContext.IsEnabledAppend, RelativeSource={RelativeSource AncestorType=ContentControl} }"
-          Command="{Binding DataContext.addEntity, RelativeSource={RelativeSource AncestorType=ContentControl} }">Добавить</Button>
-                    <TextBlock 
-   Text="{Binding DataContext.TblockError, 
-    UpdateSourceTrigger=PropertyChanged, 
-    Mode=TwoWay,
-    RelativeSource={RelativeSource AncestorType=ContentControl}}"
-></TextBlock>
-                </StackPanel>
-
-                <ItemsControl
-      
-      Grid.Column="1"
-      ItemsSource="{Binding DataContext.SelectedBarcodes, RelativeSource={RelativeSource AncestorType=ContentControl} }"
-      HorizontalContentAlignment="Stretch">
-
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Vertical"/>
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border 
-          Background="#2596be"
-          CornerRadius="5"
-          Padding="3"
-          Margin="5">
-                                <Grid 
-          VerticalAlignment="Center">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="0.8*"/>
-                                        <ColumnDefinition Width="0.2*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock 
-              Grid.Column="0"
-              Foreground="White"
-              FontFamily="Cascadia Mono"
-              Padding="2"
-              Margin="0"
-              Text="{Binding Name}"
-              ></TextBlock>
-                                    <Button 
-              Background="Transparent" 
-              Grid.Column="1"
-              Foreground="White"
-              Padding="0"
-              Margin="0"
-              Command="{Binding DataContext.removeBarcode, 
-RelativeSource={RelativeSource AncestorType={x:Type ContentControl}}}"
-              CommandParameter="{Binding}"
-              >X</Button>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </Grid>
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type local:CatalogItemBase}">
-            <Grid  Grid.Column="0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="1.2*"/>
-                </Grid.ColumnDefinitions>
-
-                <StackPanel
-                    Grid.Column="0" >   
-                    
-                    <Grid Margin="5">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="0.4*"/>
-                            <ColumnDefinition/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Margin="5">Имя</TextBlock>
-                        <TextBox Grid.Column="1" 
-                                 x:Name="TbText"  
-                                 Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"></TextBox>
-                    </Grid>
-                    <Grid Margin="5">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="0.4*"/>
-                            <ColumnDefinition/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Margin="5">Артикул</TextBlock>
-                        <TextBox Grid.Column="1" 
-                                 x:Name="tbSku"  
-                                 Text="{Binding Sku, UpdateSourceTrigger=PropertyChanged}"></TextBox>
-                    </Grid>
-
-                    <Grid  Margin="5" >
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="0.3*"/>
-                            <ColumnDefinition/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Margin="5"> ШК</TextBlock>
-                        <TextBox Grid.Column="1" x:Name="tbBarcode"  Text="{Binding DataContext.TbBarcode, RelativeSource={RelativeSource AncestorType=ContentControl} }"></TextBox>
-                    </Grid>
-                    <Button 
-                        x:Name="btnCatalogBorkAdd" 
-                        Height="30" 
-                        Width="120"
-                        Margin="5"                
-                        Command="{Binding DataContext.addBarcode, RelativeSource={RelativeSource AncestorType=ContentControl} }">Добавить шк</Button>
-                    <Button 
-                        x:Name="btnCatalogBoAdd" 
-                        Height="30" 
-                        Width="120"
-                        Margin="5"
-                        Command="{Binding DataContext.clearFields, RelativeSource={RelativeSource AncestorType=ContentControl} }">Очистить</Button>
-                    <Button x:Name="btnCatalogBorkAd" 
-                        Height="30" 
-                        Width="120"
-                        Margin="5"
-                         IsEnabled="{Binding DataContext.IsEnabledSave, RelativeSource={RelativeSource AncestorType=ContentControl} }"
-                        Command="{Binding DataContext.updateEntity, RelativeSource={RelativeSource AncestorType=ContentControl} }">Сохранить</Button>
-                    <Button 
-                        Height="30" 
-                        Width="120"
-                        Margin="5"
-                        IsEnabled="{Binding DataContext.IsEnabledAppend, RelativeSource={RelativeSource AncestorType=ContentControl} }"
-                        Command="{Binding DataContext.addEntity, RelativeSource={RelativeSource AncestorType=ContentControl} }">Добавить</Button>
-                    <TextBlock 
-                       Text="{Binding DataContext.TblockError, 
-                        UpdateSourceTrigger=PropertyChanged, 
-                        Mode=TwoWay,
-                        RelativeSource={RelativeSource AncestorType=ContentControl}}"
-                    ></TextBlock>
-                </StackPanel>
-
-                <ItemsControl
-                    
-                    Grid.Column="1"
-                    ItemsSource="{Binding DataContext.SelectedBarcodes, RelativeSource={RelativeSource AncestorType=ContentControl} }"
-                    HorizontalContentAlignment="Stretch">
-
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Vertical"/>
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border 
-                        Background="#2596be"
-                        CornerRadius="5"
-                        Padding="3"
-                        Margin="5">
-                                <Grid 
-                        VerticalAlignment="Center">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="0.8*"/>
-                                        <ColumnDefinition Width="0.2*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock 
-                            Grid.Column="0"
-                            Foreground="White"
-                            FontFamily="Cascadia Mono"
-                            Padding="2"
-                            Margin="0"
-                            Text="{Binding Name}"
-                            ></TextBlock>
-                                    <Button 
-                            Background="Transparent" 
-                            Grid.Column="1"
-                            Foreground="White"
-                            Padding="0"
-                            Margin="0"
-                            Command="{Binding DataContext.removeBarcode, 
-              RelativeSource={RelativeSource AncestorType={x:Type ContentControl}}}"
-                            CommandParameter="{Binding}"
-                            >X</Button>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </Grid>
-        </DataTemplate>
-       
-    </Page.Resources>
+   
     <Grid Background="White">
         <Grid >
             <Grid.ColumnDefinitions>
@@ -432,13 +35,155 @@ RelativeSource={RelativeSource AncestorType={x:Type ContentControl}}}"
                     ItemsSource="{Binding MainSuppliers}"
                     SelectedItem="{Binding MainSelectedSupplier, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     >
-                    
+
                 </ComboBox>
                 <ContentControl
-                    Content="{Binding SelectedCatalogItem, UpdateSourceTrigger=PropertyChanged}"
                     Grid.Column="0"
                     Grid.ColumnSpan="2"
                     Grid.Row="1">
+                    <Grid  Grid.Column="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="1.2*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <Grid Margin="5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="0.4*"/>
+                                    <ColumnDefinition/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Margin="5">Имя</TextBlock>
+                                <TextBox Grid.Column="1" 
+                                 x:Name="TbText"
+                                 AutomationProperties.AutomationId="TextBoxName"
+                                 Text="{Binding SelectedCatalogItem.Name, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+
+                            <Grid Margin="5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="0.4*"/>
+                                    <ColumnDefinition/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Margin="5">Артикул</TextBlock>
+                                <TextBox Grid.Column="1" 
+                                 x:Name="tbSku"
+                                 AutomationProperties.AutomationId="TextBoxSku"
+                                 Text="{Binding SelectedCatalogItem.Sku, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+
+                            <Grid Margin="5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="0.3*"/>
+                                    <ColumnDefinition/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Margin="5">ШК</TextBlock>
+                                <TextBox Grid.Column="1" 
+                                 x:Name="tbBarcode"
+                                 AutomationProperties.AutomationId="TextBoxBarcode"
+                                 Text="{Binding TbBarcode, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+
+                            <!-- Блок динамических характеристик -->
+                            <StackPanel Margin="5">
+                                <Button Height="26" 
+                                HorizontalAlignment="Left"
+                                Padding="8,0"
+                                Margin="0,0,0,5"
+                                Command="{Binding addExtraField}"
+                                Content="+ Доп. характеристика" />
+
+                                <ItemsControl ItemsSource="{Binding ExtraFields}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,2">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="0.45*"/>
+                                                    <ColumnDefinition Width="0.45*"/>
+                                                    <ColumnDefinition Width="26"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox Grid.Column="0" 
+                                                 Margin="0,0,3,0"
+                                                 ToolTip="Название поля (например: Вес)"
+                                                 Text="{Binding Key, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBox Grid.Column="1" 
+                                                 Margin="0,0,3,0"
+                                                 ToolTip="Значение (например: 1.5 кг)"
+                                                 Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+                                                <Button Grid.Column="2" 
+                                                Content="X"
+                                                Command="{Binding DataContext.removeExtraField, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                CommandParameter="{Binding}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <Button x:Name="btnCatalogBorkAdd"
+                            AutomationProperties.AutomationId="AddBarcodeBtn"
+                            Height="30" 
+                            Width="120"
+                            Margin="5"                
+                            Command="{Binding addBarcode}">Добавить шк</Button>
+                            <Button x:Name="btnCatalogBoAdd" 
+                            Height="30" 
+                            Width="120"
+                            Margin="5"
+                            Command="{Binding clearFields}">Очистить</Button>
+                            <Button x:Name="btnCatalogBorkAd" 
+                            Height="30" 
+                            Width="120"
+                            Margin="5"
+                            IsEnabled="{Binding IsEnabledSave}"
+                            Command="{Binding updateEntity}">Сохранить</Button>
+                            <Button Height="30" 
+                            Width="120"
+                            Margin="5"
+                            AutomationProperties.AutomationId="AddCatalogBtn"
+                            IsEnabled="{Binding IsEnabledAppend}"
+                            Command="{Binding addEntity}">Добавить</Button>
+                            <TextBlock Text="{Binding TblockError, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" />
+                        </StackPanel>
+
+                        <ItemsControl Grid.Column="1"
+                              ItemsSource="{Binding SelectedBarcodes}"
+                              HorizontalContentAlignment="Stretch">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Vertical"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#2596be"
+                                    CornerRadius="5"
+                                    Padding="3"
+                                    Margin="5">
+                                        <Grid VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="0.8*"/>
+                                                <ColumnDefinition Width="0.2*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0"
+                                               Foreground="White"
+                                               FontFamily="Cascadia Mono"
+                                               Padding="2"
+                                               Margin="0"
+                                               Text="{Binding Name}" />
+                                            <Button Background="Transparent" 
+                                            Grid.Column="1"
+                                            Foreground="White"
+                                            Padding="0"
+                                            Margin="0"
+                                            Command="{Binding DataContext.removeBarcode, RelativeSource={RelativeSource AncestorType=Page}}"
+                                            CommandParameter="{Binding}">X</Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
                 </ContentControl>
             </Grid>
             <StackPanel Grid.Column="1">

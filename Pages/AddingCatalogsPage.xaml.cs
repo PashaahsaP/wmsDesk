@@ -28,9 +28,6 @@ namespace WmsDesk.Pages
                 viewModel.IsEnabledAppend = false;
                 viewModel.IsEnabledSave = true;
                 var selectedItem = (OrderItem)listItems.SelectedItem;
-                //tbName.Text = selectedItem.name;
-                //tbSku.Text = selectedItem.sku;
-                //CBSuppliersCatalog.SelectedIndex = 0;
                 viewModel.SelectedBarcodes.Clear();
                 foreach (var item in viewModel.Barcodes.Where(item => item.CatalogId == selectedItem.id))
                 {
@@ -45,8 +42,6 @@ namespace WmsDesk.Pages
                     }
                 }
                 viewModel.SelectedCatalogItem =  viewModel.CatalogItems.FirstOrDefault(item => item.CatalogId == selectedItem.id);
-
-                Console.WriteLine();
             }
 
         }
@@ -54,7 +49,7 @@ namespace WmsDesk.Pages
         private async void Page_Loaded(object sender, RoutedEventArgs e)
         {
             DataContext = viewModel;
-            CBSuppliers.SelectedItem = viewModel.Suppliers.First();
+            CBSuppliers.SelectedItem = viewModel.Suppliers.FirstOrDefault();
         }
 
       
